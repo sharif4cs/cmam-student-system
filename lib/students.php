@@ -1,0 +1,85 @@
+<?php
+require_once __DIR__ . '/db.php';
+function now() { return date('Y-m-d H:i:s'); }
+
+function password_hash_setting() {
+    $h = setting_get('admin_password');
+    if (!$h) { $h = password_hash('admin123', PASSWORD_DEFAULT); setting_set('admin_password', $h); }
+    return $h;
+}
+
+function save_photo_upload($tmp, $basename) {
+    $info = @getimagesize($tmp);
+    if (!$info) throw new Exception('ছবি পড়া যায়নি');
+    $src = @imagecreatefromstring(file_get_contents($tmp));
+    if (!$src) throw new Exception('ছবি পড়া যায়নি');
+    $w = imagesx($src); $h = imagesy($src);
+    $max = 900;
+    if ($h > $max) {
+        $nh = $max; $nw = (int)round($w * $max / $h);
+        $dst = imagecreatetruecolor($nw, $nh);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        $src = $dst;
+    }
+    $name = $basename . '_' . time() . mt_rand(100, 999) . '.jpg';
+    imagejpeg($src, __DIR__ . '/../uploads/photos/' . $name, 92);
+    return $name;
+}
+
+function clean_student($in) {
+    $s = [];
+    foreach (STUDENT_FIELDS as $f) if (array_key_exists($f, $in)) $s[$f] = is_string($in[$f]) ? trim($in[$f]) : $in[$f];
+    foreach (['needs_check', 'id_manual'] as $f) if (isset($s[$f])) $s[$f] = $s[$f] ? 1 : 0;
+    return $s;
+}
+
+function get_student($id) {
+    $st = db()->prepare('SELECT * FROM students WHERE id=?');
+    $st->execute([$id]);
+    return $st->fetch();
+}
+
+/* insert or update one student, handling automatic ID */
+function upsert_student($in, $autoId = true) {
+    $pdo = db();
+    $s = clean_student($in);
+    $id = isset($in['id']) ? (int)$in['id'] : 0;
+    $old = $id ? get_student($id) : null;
+    $class = $s['class'] ?? ($old['class'] ?? '');
+    $session = $s['session'] ?? ($old['session'] ?? '');
+    if (empty($session)) $session = $s['session'] = card_settings()['default_session'];
+
+    // new class serial when added, or when the class changes
+    if (!$old || ($old['class'] !== $class) || empty($old['class_serial'])) {
+        if (empty($s['class_serial']) || ($old && $old['class'] !== $class)) $s['class_serial'] = $class !== '' ? next_class_serial($class, $id) : null;
+    }
+    $serial = $s['class_serial'] ?? ($old['class_serial'] ?? null);
+    $manual = !empty($s['id_manual'] ?? ($old['id_manual'] ?? 0));
+    if ($autoId && !$manual) $s['student_id'] = make_student_id($class, $session, $serial);
+
+    $s['updated_at'] = now();
+    if ($old) {
+        $sets = implode(',', array_map(fn($k) => "$k=?", array_keys($s)));
+        $pdo->prepare("UPDATE students SET $sets WHERE id=?")->execute([...array_values($s), $id]);
+        return $id;
+    }
+    $s['created_at'] = now();
+    $cols = implode(',', array_keys($s));
+    $qs = implode(',', array_fill(0, count($s), '?'));
+    $pdo->prepare("INSERT INTO students ($cols) VALUES ($qs)")->execute(array_values($s));
+    return (int)$pdo->lastInsertId();
+}
+
+
+/* first run: load the students from data/seed.json (made from the old Excel list) */
+function maybe_seed() {
+    $f = __DIR__ . '/../data/seed.json';
+    if (setting_get('seeded') || !is_file($f)) return;
+    $pdo = db();
+    if ((int)$pdo->query('SELECT COUNT(*) FROM students')->fetchColumn() === 0) {
+        $pdo->beginTransaction();
+        foreach (json_decode(file_get_contents($f), true) as $row) upsert_student($row);
+        $pdo->commit();
+    }
+    setting_set('seeded', true);
+}

@@ -1,0 +1,10 @@
+config.php
+data/*
+!data/.htaccess
+uploads/photos/
+uploads/originals/
+uploads/reg/
+uploads/assets/
+*.sqlite
+*.log
+*.zip

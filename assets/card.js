@@ -510,12 +510,13 @@
     if (cfg.signature) s += '<image href="' + cfg.signature + '" x="264" y="526" width="196" height="58" preserveAspectRatio="xMidYMid meet"/>';
     else s += '<g transform="translate(361,552) scale(.8) translate(-292,-686)">' + signaturePlaceholder() + '</g>';
     s += '<rect x="284" y="586" width="154" height="1.4" fill="#8a7a55"/>';
-    s += '<text x="361" y="612" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="22" fill="' + EM + '">' + esc(cfg.principal) + 'ের স্বাক্ষর</text>';
+    s += '<text x="361" y="612" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="22" fill="' + EM + '">' + esc(cfg.principal) + '</text>';
     s += '<text x="361" y="634" text-anchor="middle" font-family="' + F.body + '" font-weight="500" font-size="15" fill="#6b5d3c" data-fit="190">' + esc(cfg.name1 + ' ' + cfg.name2) + '</text>';
     // hadith
     s += '<rect x="120" y="676.2" width="300" height="1.6" fill="url(#cm-goldH)"/>' + star8(270, 677, 6, 'url(#cm-goldS)');
-    s += '<text x="270" y="719" text-anchor="middle" font-family="' + F.body + '" font-weight="600" font-size="20.5" fill="' + EM + '" data-fit="420">' + esc(cfg.quote1 + ' ' + cfg.quote2) + '</text>';
-    s += '<text x="270" y="746" text-anchor="middle" font-family="' + F.body + '" font-weight="500" font-size="16" fill="#8a7a55">— আল-হাদিস</text>';
+    s += '<text x="270" y="710" text-anchor="middle" font-family="' + F.body + '" font-weight="600" font-size="20.5" fill="' + EM + '" data-fit="420">' + esc(cfg.quote1) + '</text>';
+    s += '<text x="270" y="736" text-anchor="middle" font-family="' + F.body + '" font-weight="600" font-size="20.5" fill="' + EM + '" data-fit="420">' + esc(cfg.quote2) + '</text>';
+    s += '<text x="270" y="760" text-anchor="middle" font-family="' + F.body + '" font-weight="500" font-size="15.5" fill="#8a7a55">— ' + esc(cfg.quote_src || 'আল-হাদিস') + '</text>';
     // footer: straight emerald band with gold tile strip
     s += '<rect x="-40" y="784" width="620" height="120" fill="url(#cm-green)"/>';
     s += '<rect x="-40" y="784" width="620" height="120" fill="url(#cm-starG)" opacity=".22"/>';

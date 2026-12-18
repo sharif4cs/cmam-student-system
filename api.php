@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/lib/registration.php';
+require __DIR__ . '/lib/dups.php';
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
 session_name('CMAMSESS');
@@ -27,7 +27,7 @@ if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['u
     $_SESSION['ok'] = 1; $_SESSION['uid'] = 1; $_SESSION['uname'] = 'admin'; $_SESSION['name'] = 'অ্যাডমিন'; $_SESSION['role'] = getenv('CMAM_ROLE') ?: 'admin';
 }
 // actions an operator (non-admin) may not use
-const ADMIN_ONLY = ['reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
+const ADMIN_ONLY = ['dup_merge', 'dup_ignore', 'reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
     'logs', 'clone_site', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
     ensure_system_schema(); init_new_site(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema(); ensure_reg_schema();
@@ -175,6 +175,13 @@ try {
             log_action('cert', trim(($in['student_id'] ?? '') . ' ' . ($in['name_bn'] ?? '')), 'প্রত্যয়ন প্রিন্ট: ' . $memo);
             out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid]);
 
+        case 'dup_list':
+            out(['items' => dup_list()]);
+        case 'dup_merge':
+            $in = body();
+            out(['student' => dup_merge($in['keep'] ?? 0, $in['drop'] ?? 0, !empty($in['use_reg_photo']))]);
+        case 'dup_ignore':
+            $in = body(); dup_ignore($in['keep'] ?? 0, $in['drop'] ?? 0); out(['ok' => true]);
         case 'teacher_batches':
             out(['batches' => teacher_batches()]);
         case 'teacher_load':

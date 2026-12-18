@@ -23,6 +23,11 @@ function ensure_reg_schema() {
 
 /* one time: give every student without an address the madrasa's default post office / upazila / district */
 function apply_address_defaults() {
+    if (!setting_get('en_name_v1')) {   // official English name (person 2026-12-18)
+        setting_set('pad_name_en', 'CHOWMUHANI MAHMUDIA ALIM MADRASHA');
+        setting_set('name1_en', 'Chowmuhani Mahmudia'); setting_set('name2_en', 'Alim Madrasha');
+        setting_set('en_name_v1', date('Y-m-d H:i:s'));
+    }
     if (setting_get('addr_defaults_v1')) return;
     $c = card_settings();
     foreach (['post_office', 'upazila', 'district'] as $k) {

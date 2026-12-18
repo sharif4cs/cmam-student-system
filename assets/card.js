@@ -48,12 +48,12 @@
       '<pattern id="cm-star" patternUnits="userSpaceOnUse" width="64" height="64">' + starTile() + '</pattern>' +
       '<pattern id="cm-starG" patternUnits="userSpaceOnUse" width="48" height="48"><g transform="scale(.75)">' + starTile().replace(/#043a17/g, '#b8892a').replace(/#2f8f4e/g, '#d9b451') + '</g></pattern>' +
       '<filter id="cm-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#06331b" flood-opacity=".22"/></filter>' +
+      '<linearGradient id="cm-navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3766"/><stop offset="1" stop-color="#0a1830"/></linearGradient>' +
+      '<linearGradient id="cm-navyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#21437a"/><stop offset="1" stop-color="#0e2244"/></linearGradient>' +
+      '<pattern id="cm-starN" patternUnits="userSpaceOnUse" width="64" height="64">' + starTile().replace(/#043a17/g, '#050d1c').replace(/#2f8f4e/g, '#3d5f99') + '</pattern>' +
       '<clipPath id="cm-photoClip"><rect x="184" y="316" width="172" height="172" rx="12"/></clipPath>' +
       '<clipPath id="cm-archClip"><path d="M178,520 V404 A92,92 0 0 1 362,404 V520 Z"/></clipPath>' +
       '<radialGradient id="cm-stBg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#145a3c"/><stop offset=".65" stop-color="#0b3d29"/><stop offset="1" stop-color="#06271a"/></radialGradient>' +
-      '<linearGradient id="cm-navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3474"/><stop offset="1" stop-color="#0a1635"/></linearGradient>' +
-      '<linearGradient id="cm-navyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#223c86"/><stop offset="1" stop-color="#0e1e4a"/></linearGradient>' +
-      '<pattern id="cm-starN" patternUnits="userSpaceOnUse" width="64" height="64">' + starTile().replace(/#043a17/g, '#050d24').replace(/#2f8f4e/g, '#4a64b0') + '</pattern>' +
       '<clipPath id="cm-domeClip"><path d="' + onionWin(RW.cx, RW.top, RW.w, RW.shoulder, RW.bottom) + '"/></clipPath>' +
       '</defs></svg>';
   }
@@ -538,84 +538,31 @@
   }
 
   /* ---------- STAFF (teachers & employees): premium dark emerald + gold, arched photo ---------- */
+  /* teacher / staff card: same layout as the student card, royal navy + gold */
+  function navy(svg) {
+    return svg.replace(/url\(#cm-greenR\)/g, 'url(#cm-navyR)').replace(/url\(#cm-green\)/g, 'url(#cm-navy)').replace(/url\(#cm-star\)/g, 'url(#cm-starN)')
+      .split(EM).join('#13284a').split('#0a4a27').join('#13284a').split('#f2f8f3').join('#f0f3f9');
+  }
+  function enFonts(svg) {
+    return svg.split('font-family="' + F.body + '"').join('font-family="Poppins, ' + F.body + '"')
+      .split('font-family="' + F.title + '"').join('font-family="Poppins, ' + F.title + '"');
+  }
   function frontStaff(d, cfg, opt) {
-    opt = opt || {};
-    var b = opt.bleed || 0, G = 'url(#cm-goldS)', CR = '#f7ecc8';
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" class="card-svg" viewBox="' + (-b) + ' ' + (-b) + ' ' + (W + 2 * b) + ' ' + (H + 2 * b) + '">';
-    s += '<rect x="-40" y="-40" width="620" height="936" fill="url(#cm-stBg)"/>';
-    s += '<rect x="-40" y="-40" width="620" height="936" fill="url(#cm-starG)" opacity=".10"/>';
-    // double gold frame with corner ornaments
-    s += '<rect x="16" y="16" width="508" height="824" rx="24" fill="none" stroke="' + G + '" stroke-width="2.6"/>';
-    s += '<rect x="25" y="25" width="490" height="806" rx="18" fill="none" stroke="' + G + '" stroke-width=".9" opacity=".8"/>';
-    [[16, 16], [524, 16], [16, 840], [524, 840]].forEach(function (c) { s += diamond(c[0], c[1], 7); });
-    // header
-    s += '<circle cx="270" cy="88" r="50" fill="#fffdf6" stroke="' + G + '" stroke-width="3"/>';
-    if (cfg.logo) s += '<image href="' + cfg.logo + '" x="230" y="52" width="80" height="72" preserveAspectRatio="xMidYMid meet"/>';
-    else s += '<g transform="translate(270,88) scale(.5) translate(-270,-98)">' + logoPlaceholder() + '</g>';
-    s += '<text x="270" y="176" text-anchor="middle" font-family="' + F.title + '" font-weight="800" font-size="36" fill="' + CR + '" data-fit="440">' + esc(cfg.name1) + '</text>';
-    s += '<text x="270" y="216" text-anchor="middle" font-family="' + F.title + '" font-weight="800" font-size="36" fill="' + CR + '" data-fit="440">' + esc(cfg.name2) + '</text>';
-    s += '<text x="270" y="246" text-anchor="middle" font-family="' + F.body + '" font-weight="500" font-size="18.5" fill="#bcd6c6" data-fit="380">' + esc(cfg.address) + '</text>';
-    s += '<rect x="150" y="262" width="240" height="34" rx="17" fill="' + G + '"/>';
-    s += diamond(136, 279, 3.5) + diamond(404, 279, 3.5);
-    s += '<text x="270" y="286" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="20" fill="#0b3d29" letter-spacing=".4">' + esc(d.title || 'শিক্ষক পরিচয়পত্র') + '</text>';
-    // arched (mihrab) photo with gold rim
-    s += '<path d="M168,530 V404 A102,102 0 0 1 372,404 V530 Z" fill="' + G + '" filter="url(#cm-shadow)"/>';
-    s += '<path d="M173,525 V404 A97,97 0 0 1 367,404 V525 Z" fill="#0b3d29"/>';
-    s += '<path d="M178,520 V404 A92,92 0 0 1 362,404 V520 Z" fill="#1e88e5"/>';
-    if (d.photo) {
-      var pp = String(d.pos || '').split(',').map(Number), dx = pp[0] || 0, dy = pp[1] || 0, z = pp[2] > 0 ? pp[2] : 1;
-      var pw = 184, iw = pw * z, ih = pw * 1.29 * z;
-      s += '<g clip-path="url(#cm-archClip)"><image data-photo="1" href="' + esc(d.photo) + '" x="' + (178 + dx - (iw - pw) / 2).toFixed(1) + '" y="' + (300 + dy - (iw - pw) * 0.3).toFixed(1) + '" width="' + iw.toFixed(1) + '" height="' + ih.toFixed(1) + '" preserveAspectRatio="xMidYMin slice"/></g>';
-    } else s += '<text x="270" y="440" text-anchor="middle" font-family="' + F.body + '" font-weight="600" font-size="22" fill="#fff">ছবি নেই</text>';
-    s += diamond(270, 300, 6);
-    // staff ID barcode (for attendance), on a light strip
-    if (d.id && cfg.front_code !== 'none') {
-      s += vBarcode(d.id, 404, 44, 330, 520);
-      s += '<text transform="translate(468,425) rotate(-90)" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="14" fill="' + CR + '" letter-spacing="2.5">' + esc(d.id) + '</text>';
-    }
-    // name + designation
-    s += '<text x="270" y="574" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="37" fill="#fff" data-fit="460">' + esc(d.name) + '</text>';
-    s += '<text x="270" y="606" text-anchor="middle" font-family="' + F.body + '" font-weight="600" font-size="22" fill="#e2c468" data-fit="440">' + esc(d.designation || '') + '</text>';
-    s += '<rect x="130" y="620" width="280" height="1.4" fill="url(#cm-goldH)"/>' + diamond(270, 620.7, 4);
-    // details on a cream plate
-    var rows = d.rows || [];
-    var top = 636, rh = 40, ph = rows.length * rh + 14;
-    s += '<rect x="44" y="' + top + '" width="452" height="' + ph + '" rx="14" fill="#fffaf0" stroke="' + G + '" stroke-width="1.4"/>';
-    rows.forEach(function (r2, i) {
-      var y = top + 34 + i * rh, v = r2[2] == null ? '' : String(r2[2]);
-      var latin = /^[\x00-\x7F\u2013\u2014 ]*$/.test(v);
-      s += '<circle cx="76" cy="' + (y - 7) + '" r="13.5" fill="url(#cm-greenR)" stroke="url(#cm-gold)" stroke-width="1.2"/>';
-      s += '<g transform="translate(76,' + (y - 7) + ') scale(' + (r2[0] === 'phone' ? .76 : .96) + ')">' + iconRow(r2[0]) + '</g>';
-      s += '<text x="100" y="' + y + '" font-family="' + F.body + '" font-weight="500" font-size="22" fill="#6b5d3c">' + esc(r2[1]) + '</text>';
-      s += '<text x="232" y="' + y + '" font-family="' + F.body + '" font-weight="700" font-size="22" fill="#b38a2a">:</text>';
-      s += '<text x="246" y="' + y + '" font-family="' + (latin ? 'Poppins' : F.body) + '" font-weight="600" font-size="' + (latin ? 21.5 : 23.5) + '" fill="' + TX + '" data-fit="236">' + esc(v) + '</text>';
-      if (i < rows.length - 1) s += '<rect x="100" y="' + (y + 13) + '" width="380" height=".8" fill="#e8dfc8"/>';
-    });
-    s += '<text x="270" y="818" text-anchor="middle" font-family="' + F.body + '" font-weight="500" font-size="17" fill="#e2c468" letter-spacing=".4" data-fit="420">' + esc(cfg.slogan) + '</text>';
-    s += '</svg>';
-    return s;
+    var svg = navy(frontA(d, cfg, opt, true));
+    if (!d.en) return svg;
+    return enFonts(svg).split('>ছবি নেই<').join('>No Photo<').split('font-weight="500" font-size="24" fill="#6b5d3c"').join('font-weight="500" font-size="21" fill="#6b5d3c"');
   }
 
-  /* staff (teachers & employees): same layout as the student card, recoloured royal navy + gold */
-  var NAVY_SWAP = [
-    ['url(#cm-greenR)', 'url(#cm-navyR)'], ['url(#cm-green)', 'url(#cm-navy)'], ['url(#cm-star)', 'url(#cm-starN)'],
-    ['#0b4f2b', '#13275c'], ['#0b5d2a', '#13275c'], ['#2e8b45', '#2f4f9e'], ['#064d1f', '#0d1d47'], ['#0a4a27', '#0d1d47'],
-    ['#f2f8f3', '#f1f4fb'], ['#edf6ef', '#eef2fa'], ['#55625a', '#56607a']
-  ];
-  function navy(svg) {
-    NAVY_SWAP.forEach(function (p) { svg = svg.split(p[0]).join(p[1]); });
-    return svg;
-  }
   function front(d, cfg, opt) {
+    if (d && d.staff) return frontStaff(d, cfg, opt);
     var t = (cfg && cfg.card_theme) || 'final';
-    if (d && d.staff) return navy(t === 'royal' ? frontB(d, cfg, opt) : frontA(d, cfg, opt, t === 'final'));
     if (t === 'royal') return frontB(d, cfg, opt);
     return frontA(d, cfg, opt, t === 'final');
   }
   function back(cfg, opt) {
     var t = (cfg && cfg.card_theme) || 'final';
-    var s = (t === 'royal' ? backB : t === 'classic' ? backA : backF)(cfg, opt);
-    return opt && opt.staff ? navy(s) : s;
+    if (cfg && cfg.staff_en) return enFonts(navy(backF(cfg, opt)));
+    return (t === 'royal' ? backB : t === 'classic' ? backA : backF)(cfg, opt);
   }
 
   /* shrink any text marked data-fit that is wider than allowed */

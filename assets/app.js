@@ -90,10 +90,58 @@
     return a;
   }
 
+
+  /* ---------- icons (stroke, 24 grid) ---------- */
+  var ICO = {
+    users: '<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>',
+    print: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>',
+    swap: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    out: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    barcode: '<path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M17 6v12M20 6v12"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.5-1.4 1.5-2 2.7-2s2.2.6 2.7 2M14 10h4M14 13.5h3"/>',
+    photo: '<path d="M7 20v-1a5 5 0 0 1 10 0v1"/><circle cx="12" cy="9.5" r="3.5"/><rect x="3.5" y="3" width="17" height="18" rx="2.5"/>',
+    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>',
+    down: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    up: '<path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/>',
+    edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    sheet: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+  };
+  function ic(n) { return '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg></span>'; }
+  /* swap the emoji glyphs used in button / heading text for line icons */
+  var EMO = [['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check']];
+  function iconize(root) {
+    if (!root.querySelectorAll) return;
+    root.querySelectorAll('button, h3, label, .btn').forEach(function (el) {
+      for (var i = 0; i < el.childNodes.length; i++) {
+        var n = el.childNodes[i];
+        if (n.nodeType !== 3) continue;
+        var t = n.nodeValue, hit = null;
+        for (var k = 0; k < EMO.length; k++) if (t.indexOf(EMO[k][0]) >= 0) { hit = EMO[k]; break; }
+        if (!hit) continue;
+        var parts = t.split(hit[0]);
+        var frag = document.createElement('span'); frag.innerHTML = esc(parts[0]) + ic(hit[1]) + esc(parts.slice(1).join(hit[0]).replace(/^\s+/, el.textContent.trim() === hit[0] ? '' : ' ').replace(/^\uFE0F/, ''));
+        while (frag.firstChild) el.insertBefore(frag.firstChild, n);
+        el.removeChild(n); i = -1;
+      }
+    });
+  }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { iconize(n); if (n.matches && n.matches('button,h3,label')) iconize(n.parentNode); } }); }); }).observe(document.body, { childList: true, subtree: true });
+
   /* ---------- login ---------- */
   function showLogin() {
-    $app.innerHTML = '<div class="login"><h2 style="color:var(--g);font-family:Noto Serif Bengali">চৌমুহনী মাহমুদিয়া আলিম মাদ্রাসা</h2><p>শিক্ষার্থী ব্যবস্থাপনা — লগইন</p>' +
-      '<form id="lf"><input type="password" id="pw" placeholder="পাসওয়ার্ড" autofocus><button class="btn pri" style="width:100%;justify-content:center">প্রবেশ করুন</button></form></div>';
+    var st = S.settings || {};
+    $app.innerHTML = '<div class="login-wrap"><div class="login-art"><div class="bigarch"><div class="lg">' + (st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CMCard.logoSvg()) + '</div>' +
+      '<h1>চৌমুহনী মাহমুদিয়া<br>আলিম মাদ্রাসা</h1><p>আহাম্মদপুর, চরফ্যাশন, ভোলা</p></div>' +
+      '<div class="cap">শিক্ষার্থীর তথ্য, ছবি আর আইডি কার্ড এক জায়গায়।</div></div>' +
+      '<div class="login"><form id="lf"><h2>লগইন</h2><p>শিক্ষার্থী ব্যবস্থাপনায় প্রবেশ করতে পাসওয়ার্ড দিন।</p>' +
+      '<label for="pw">পাসওয়ার্ড</label><input type="password" id="pw" autocomplete="current-password" autofocus>' +
+      '<button class="btn pri">প্রবেশ করুন</button></form></div></div>';
     document.getElementById('lf').onsubmit = function (e) {
       e.preventDefault();
       api('login', { password: document.getElementById('pw').value }).then(load).catch(function () { });
@@ -111,16 +159,25 @@
   }
 
   /* ---------- layout ---------- */
+  var PAGES = {
+    students: ['শিক্ষার্থী', 'users', 'নাম, রোল বা আইডি দিয়ে খুঁজুন, তথ্য ঠিক করুন, কার্ড প্রিন্ট করুন।'],
+    print: ['প্রিন্ট', 'print', 'পুরো শ্রেণির আইডি কার্ড বা পাসপোর্ট ছবি এক ক্লিকে প্রিন্ট করুন।'],
+    data: ['ইমপোর্ট ও এক্সপোর্ট', 'swap', 'এক্সেল থেকে তথ্য আনুন, এক্সেলে নামান, ছবি একসাথে বসান।'],
+    settings: ['সেটিংস', 'gear', 'কার্ডের লেখা, লোগো, স্বাক্ষর, ফন্ট আর পাসওয়ার্ড।']
+  };
   function render() {
-    var logo = S.settings.logo ? '<img src="' + esc(S.settings.logo) + '">' : '<span style="color:var(--g);font-weight:700;font-size:11px">CMAM</span>';
-    var tabs = [['students', 'শিক্ষার্থী'], ['print', 'প্রিন্ট'], ['data', 'ইমপোর্ট / এক্সপোর্ট'], ['settings', 'সেটিংস']];
-    $app.innerHTML = '<div class="top"><div class="logo">' + logo + '</div><div><h1>' + esc(S.settings.name1 + ' ' + S.settings.name2) + '</h1><small>শিক্ষার্থী ব্যবস্থাপনা ও আইডি কার্ড</small></div>' +
-      '<div class="tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') +
-      '<button id="logout" title="লগআউট">⎋</button></div></div><div class="wrap" id="main"></div>';
-    $app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); }; });
+    var st = S.settings;
+    var logo = st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CMCard.logoSvg();
+    var pg = PAGES[S.tab];
+    $app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><div class="arch">' + logo + '</div><div><h1>' + esc(st.name1) + '<br>' + esc(st.name2) + '</h1><small>শিক্ষার্থী ব্যবস্থাপনা ও আইডি কার্ড</small></div></div>' +
+      '<nav class="nav">' + Object.keys(PAGES).map(function (k) { return '<button data-tab="' + k + '" class="' + (S.tab === k ? 'on' : '') + '"' + (S.tab === k ? ' aria-current="page"' : '') + '>' + ic(PAGES[k][1]) + '<span>' + PAGES[k][0] + '</span></button>'; }).join('') + '</nav>' +
+      '<div class="side-foot"><span>শিক্ষাবর্ষ<br>' + esc(toBn(st.default_session || '')) + '</span><button id="logout" title="লগআউট">' + ic('out') + '<span>লগআউট</span></button></div></aside>' +
+      '<main class="main"><header class="phead"><div><h2>' + pg[0] + '</h2><p>' + pg[2] + '</p></div><div class="acts" id="pacts"></div></header><div class="wrap" id="main"></div></main></div>';
+    $app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }; });
     document.getElementById('logout').onclick = function () { api('logout').then(showLogin); };
     ({ students: renderStudents, print: renderPrintTab, data: renderData, settings: renderSettings })[S.tab]();
   }
+  function toBn(v) { return String(v).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
 
   /* ---------- students list ---------- */
   function filtered() {
@@ -157,22 +214,26 @@
     all.forEach(function (s) { var c = s['class'] || '—'; byClass[c] = (byClass[c] || 0) + 1; });
     var classes = classList();
     var sections = Array.from(new Set(all.map(function (s) { return s.section || ''; }).filter(Boolean))).sort();
+    var on = function (cond) { return cond ? ' on' : ''; };
+    document.getElementById('pacts').innerHTML = '<button class="btn pri" id="add">' + ic('plus') + 'নতুন শিক্ষার্থী</button>';
     m.innerHTML =
-      '<div class="stats"><div class="stat" data-st=""><b>' + all.length + '</b><span>মোট শিক্ষার্থী</span></div>' +
-      '<div class="stat warn" data-st="check"><b>' + nCheck + '</b><span>তথ্য যাচাই দরকার</span></div>' +
-      '<div class="stat bad" data-st="nophoto"><b>' + nNoPhoto + '</b><span>ছবি নেই</span></div>' +
+      '<div class="stats"><span class="stat total"><b>' + toBn(all.length) + '</b> জন</span>' +
+      '<button class="stat' + on(!S.fClass && !S.fStatus) + '" data-st="">সব</button>' +
       Object.keys(byClass).sort(function (a, b) { return classOrder(a) - classOrder(b); }).map(function (c) {
-        return '<div class="stat" data-cl="' + esc(c === '—' ? '' : c) + '"><b>' + byClass[c] + '</b><span>' + esc(c) + '</span></div>';
-      }).join('') + '</div>' +
-      '<div class="bar"><input type="search" id="q" placeholder="🔍 নাম, রোল, আইডি, মোবাইল দিয়ে খুঁজুন, বা কার্ডের বারকোড স্ক্যান করুন" value="' + esc(S.q) + '">' +
-      '<select id="fc"><option value="">সব শ্রেণি</option>' + classes.map(function (c) { return '<option' + (S.fClass === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-      '<select id="fs"><option value="">সব শাখা</option>' + sections.map(function (c) { return '<option' + (S.fSection === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-      '<select id="ft"><option value="">সব অবস্থা</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="ok">সম্পূর্ণ তথ্য</option></select>' +
-      '<button class="btn pri" id="add">＋ নতুন শিক্ষার্থী</button></div>' +
-      '<div class="selbar"><span class="cnt" id="selcnt"></span>' +
-      '<button class="btn" id="selall">সব বাছাই</button><button class="btn" id="selnone">বাছাই বাতিল</button>' +
-      '<button class="btn gold" id="pcard">🪪 আইডি কার্ড প্রিন্ট</button><button class="btn" id="ppass">🖼 পাসপোর্ট ছবি প্রিন্ট</button>' +
-      '<button class="btn" id="pcopy">⧉ কপি</button><button class="btn" id="pxls">⬇ এক্সেল</button><button class="btn red" id="pdel">🗑 ডিলিট</button></div>' +
+        var v = c === '—' ? '' : c;
+        return '<button class="stat' + on(v && S.fClass === v) + '" data-cl="' + esc(v) + '">' + esc(c === '—' ? 'শ্রেণি নেই' : c) + ' <b>' + toBn(byClass[c]) + '</b></button>';
+      }).join('') +
+      '<span class="stat-sep"></span>' +
+      '<button class="stat warn' + on(S.fStatus === 'check') + '" data-st="check">যাচাই দরকার <b>' + toBn(nCheck) + '</b></button>' +
+      '<button class="stat bad' + on(S.fStatus === 'nophoto') + '" data-st="nophoto">ছবি নেই <b>' + toBn(nNoPhoto) + '</b></button></div>' +
+      '<div class="bar"><div class="search">' + ic('search') + '<input type="search" id="q" placeholder="নাম, রোল, আইডি বা মোবাইল" aria-label="শিক্ষার্থী খুঁজুন" value="' + esc(S.q) + '"><span class="scan">' + ic('barcode') + 'স্ক্যান করুন</span></div>' +
+      '<select id="fc" aria-label="শ্রেণি"><option value="">সব শ্রেণি</option>' + classes.map(function (c) { return '<option' + (S.fClass === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      '<select id="fs" aria-label="শাখা"><option value="">সব শাখা</option>' + sections.map(function (c) { return '<option' + (S.fSection === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      '<select id="ft" aria-label="অবস্থা"><option value="">সব অবস্থা</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="ok">সম্পূর্ণ তথ্য</option></select></div>' +
+      '<div class="selbar" id="selbar"><span class="cnt" id="selcnt"></span>' +
+      '<button class="btn ghost" id="selall">সব বাছাই</button><button class="btn ghost" id="selnone">বাছাই বাতিল</button>' +
+      '<button class="btn gold" id="pcard">' + ic('card') + 'আইডি কার্ড প্রিন্ট</button><button class="btn" id="ppass">' + ic('photo') + 'পাসপোর্ট ছবি</button>' +
+      '<button class="btn" id="pcopy">' + ic('copy') + 'কপি</button><button class="btn" id="pxls">' + ic('sheet') + 'এক্সেল</button><button class="btn red" id="pdel">' + ic('trash') + 'ডিলিট</button></div>' +
       '<div id="tbl"></div>';
     document.getElementById('ft').value = S.fStatus;
     var q = document.getElementById('q');
@@ -200,7 +261,9 @@
   function drawTable() {
     var list = filtered();
     var cnt = document.getElementById('selcnt');
-    cnt.textContent = S.sel.size ? S.sel.size + ' জন বাছাই করা' : 'বাছাই নেই — বোতামগুলো তালিকার ' + list.length + ' জনের জন্য কাজ করবে';
+    cnt.textContent = S.sel.size ? toBn(S.sel.size) + ' জন বাছাই করা হয়েছে' : 'তালিকার ' + toBn(list.length) + ' জনের জন্য';
+    document.getElementById('selbar').classList.toggle('has', S.sel.size > 0);
+    document.getElementById('selnone').style.display = S.sel.size ? '' : 'none';
     document.getElementById('pdel').disabled = !S.sel.size;
     var cols = [['', ''], ['photo', 'ছবি'], ['student_id', 'আইডি'], ['name_bn', 'নাম'], ['father', 'পিতার নাম'], ['class', 'শ্রেণি'], ['section', 'শাখা'], ['roll', 'রোল'], ['mobile', 'মোবাইল'], ['', 'অবস্থা'], ['', '']];
     if (!list.length) { document.getElementById('tbl').innerHTML = '<div class="empty">কোনো শিক্ষার্থী পাওয়া যায়নি</div>'; return; }
@@ -217,9 +280,9 @@
         '<td class="id">' + esc(s.student_id || '—') + '</td>' +
         '<td class="nm"><b>' + esc(s.name_bn) + '</b><small>' + esc(s.name_en) + '</small></td>' +
         '<td>' + esc(s.father) + '</td><td>' + esc(s['class']) + '</td><td>' + esc(s.section) + '</td>' +
-        '<td>' + esc(s.roll) + '</td><td style="font-family:Poppins;font-size:13px">' + esc(s.mobile) + '</td>' +
+        '<td>' + esc(s.roll) + '</td><td class="mono">' + esc(s.mobile) + '</td>' +
         '<td>' + issues(s).map(function (t) { return '<span class="tag ' + t[0] + '">' + t[1] + '</span>'; }).join('') + '</td>' +
-        '<td class="acts"><button class="btn sm" data-act="edit">✎ এডিট</button> <button class="btn sm" data-act="view">🪪</button> <button class="btn sm" data-act="copy" title="কপি">⧉</button></td></tr>';
+        '<td class="acts"><button class="btn sm" data-act="edit">' + ic('edit') + 'এডিট</button> <button class="btn sm" data-act="view" title="কার্ড দেখুন" aria-label="কার্ড দেখুন">' + ic('card') + '</button> <button class="btn sm" data-act="copy" title="কপি" aria-label="কপি">' + ic('copy') + '</button></td></tr>';
     });
     h += '</tbody></table>';
     var tbl = document.getElementById('tbl');
@@ -242,7 +305,9 @@
     };
   }
   function drawTableCount() {
-    document.getElementById('selcnt').textContent = S.sel.size ? S.sel.size + ' জন বাছাই করা' : 'বাছাই নেই — বোতামগুলো তালিকার ' + filtered().length + ' জনের জন্য কাজ করবে';
+    document.getElementById('selcnt').textContent = S.sel.size ? toBn(S.sel.size) + ' জন বাছাই করা হয়েছে' : 'তালিকার ' + toBn(filtered().length) + ' জনের জন্য';
+    document.getElementById('selbar').classList.toggle('has', S.sel.size > 0);
+    document.getElementById('selnone').style.display = S.sel.size ? '' : 'none';
     document.getElementById('pdel').disabled = !S.sel.size;
   }
 
@@ -523,11 +588,11 @@
     var m = document.getElementById('main');
     var classes = classList().filter(function (c) { return S.students.some(function (s) { return s['class'] === c; }); });
     m.innerHTML = '<div class="panel"><h3>দ্রুত প্রিন্ট</h3><p class="help">পুরো শ্রেণি বা সব শিক্ষার্থীর কার্ড এক ক্লিকে প্রিন্ট করুন। নির্দিষ্ট কয়েকজনের জন্য “শিক্ষার্থী” ট্যাবে বাছাই করে প্রিন্ট দিন।</p>' +
-      '<div class="opt-row"><button class="btn gold" data-pc="">🪪 সব শিক্ষার্থীর কার্ড (' + S.students.length + ')</button><button class="btn" data-pp="">🖼 সবার পাসপোর্ট ছবি</button></div>' +
+      '<div class="opt-row"><button class="btn gold" data-pc="">🪪 সব শিক্ষার্থীর কার্ড (' + toBn(S.students.length) + ' জন)</button><button class="btn" data-pp="">🖼 সবার পাসপোর্ট ছবি</button></div><div class="plist">' +
       classes.map(function (c) {
         var n = S.students.filter(function (s) { return s['class'] === c; }).length;
-        return '<div class="opt-row" style="align-items:center"><b style="width:140px">' + esc(c) + ' (' + n + ' জন)</b><button class="btn gold sm" data-pc="' + esc(c) + '">🪪 আইডি কার্ড</button><button class="btn sm" data-pp="' + esc(c) + '">🖼 পাসপোর্ট ছবি</button></div>';
-      }).join('') + '</div>' +
+        return '<div class="prow"><b>' + esc(c) + '</b><span>' + toBn(n) + ' জন</span><button class="btn gold sm" data-pc="' + esc(c) + '">🪪 আইডি কার্ড</button><button class="btn sm" data-pp="' + esc(c) + '">🖼 পাসপোর্ট ছবি</button></div>';
+      }).join('') + '</div></div>' +
       '<div class="panel"><h3>কার্ডের নমুনা</h3><div class="cards-pair"><div class="preview-card" id="s1"></div><div class="preview-card" id="s2"></div></div></div>';
     function byClass(c) { return S.students.filter(function (s) { return !c || s['class'] === c; }).sort(function (a, b) { return classOrder(a['class']) - classOrder(b['class']) || (a.class_serial || 0) - (b.class_serial || 0); }); }
     m.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { openCardPrint(byClass(b.dataset.pc)); }; });
@@ -595,7 +660,7 @@
   function renderData() {
     var m = document.getElementById('main');
     m.innerHTML =
-      '<div class="panel"><h3>⬇ এক্সেল ডাউনলোড</h3><p class="help">সব শিক্ষার্থীর তথ্য এক্সেল ফাইলে নামবে। নির্দিষ্ট শ্রেণি বা বাছাই করা শিক্ষার্থীর জন্য “শিক্ষার্থী” ট্যাবের ⬇ এক্সেল বোতাম ব্যবহার করুন।</p><button class="btn pri" id="xall">⬇ সব শিক্ষার্থী (' + S.students.length + ' জন)</button></div>' +
+      '<div class="panel"><h3>⬇ এক্সেল ডাউনলোড</h3><p class="help">সব শিক্ষার্থীর তথ্য এক্সেল ফাইলে নামবে। নির্দিষ্ট শ্রেণি বা বাছাই করা শিক্ষার্থীর জন্য “শিক্ষার্থী” ট্যাবের এক্সেল বোতাম ব্যবহার করুন।</p><button class="btn pri" id="xall">⬇ সব শিক্ষার্থী (' + S.students.length + ' জন)</button></div>' +
       '<div class="panel"><h3>⬆ এক্সেল থেকে ইমপোর্ট</h3><p class="help">পুরনো মাস্টার লিস্ট বা এই সফটওয়্যার থেকে ডাউনলোড করা এক্সেল দিন। “?” চিহ্ন থাকা তথ্য “যাচাই দরকার” হিসেবে চিহ্নিত হবে।</p>' +
       '<input type="file" id="xf" accept=".xlsx,.xls,.csv"><div id="xprev"></div></div>' +
       '<div class="panel"><h3>📷 ছবি একসাথে আপলোড</h3><p class="help">ছবির ফোল্ডার (যেমন Photoshop ফোল্ডার) বাছাই করুন। ফাইলের নাম এক্সেলের ছবির ফাইলের নাম বা ক্রমিক (001_…) দিয়ে মিলিয়ে প্রতিটা শিক্ষার্থীর সাথে বসানো হবে।</p>' +

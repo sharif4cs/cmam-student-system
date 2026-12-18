@@ -548,5 +548,6 @@
     }
   }
 
-  global.CMCard = { setFonts: setFonts, front: front, back: back, sharedDefs: sharedDefs, fitTexts: fitTexts, W: W, H: H };
+  function logoSvg() { return '<svg viewBox="192 24 156 146" width="100%" height="100%" aria-hidden="true">' + logoPlaceholder() + '</svg>'; }
+  global.CMCard = { logoSvg: logoSvg, setFonts: setFonts, front: front, back: back, sharedDefs: sharedDefs, fitTexts: fitTexts, W: W, H: H };
 })(window);

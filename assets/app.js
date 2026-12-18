@@ -113,6 +113,9 @@
     sheet: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+    grade: '<path d="M3 9l9-4.5L21 9l-9 4.5z"/><path d="M7 11.2v4.3c1.4 1.3 3.1 2 5 2s3.6-.7 5-2v-4.3M21 9v5"/>',
+    money: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+    phone2: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/>',
     shield: '<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
     restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.5v4h4"/>',
     clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
@@ -174,6 +177,9 @@
   var PAGES = {
     students: ['শিক্ষার্থী', 'users', 'নাম, রোল বা আইডি দিয়ে খুঁজুন, তথ্য ঠিক করুন, কার্ড প্রিন্ট করুন।'],
     attend: ['হাজিরা', 'cal', 'কার্ড স্ক্যান করে বা ক্লিক করে উপস্থিতি নিন, মাসিক রিপোর্ট দেখুন।'],
+    result: ['রেজাল্ট', 'grade', 'পরীক্ষার নম্বর দিন, GPA আর মেধাক্রম নিজে থেকে হবে, মার্কশিট প্রিন্ট করুন।'],
+    fees: ['বেতন ও ফি', 'money', 'আইডি স্ক্যান বা নাম দিয়ে শিক্ষার্থী খুঁজে টাকা নিন, রসিদ প্রিন্ট করুন, বকেয়া দেখুন।'],
+    teachers: ['শিক্ষক', 'user', 'শিক্ষক ও কর্মচারীর তালিকা, তথ্য আর আইডি কার্ড।'],
     print: ['প্রিন্ট', 'print', 'পুরো শ্রেণির আইডি কার্ড বা পাসপোর্ট ছবি এক ক্লিকে প্রিন্ট করুন।'],
     data: ['ইমপোর্ট ও এক্সপোর্ট', 'swap', 'এক্সেল থেকে তথ্য আনুন, এক্সেলে নামান, ছবি একসাথে বসান।'],
     settings: ['সেটিংস', 'gear', 'কার্ডের লেখা, লোগো, স্বাক্ষর, ফন্ট, প্রত্যয়নের লেখা।'],
@@ -192,7 +198,7 @@
     $app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }; });
     document.getElementById('logout').onclick = function () { api('logout').then(showLogin); };
     document.body.classList.toggle('is-operator', !isAdmin());
-    ({ students: renderStudents, attend: renderAttend, print: renderPrintTab, data: renderData, settings: renderSettings, system: renderSystem })[S.tab]();
+    ({ students: renderStudents, attend: renderAttend, result: renderResult, fees: renderFees, teachers: renderTeachers, print: renderPrintTab, data: renderData, settings: renderSettings, system: renderSystem })[S.tab]();
   }
   function toBn(v) { return String(v).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
 
@@ -249,7 +255,7 @@
       '<select id="ft" aria-label="অবস্থা"><option value="">সব অবস্থা</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="ok">সম্পূর্ণ তথ্য</option></select></div>' +
       '<div class="selbar" id="selbar"><span class="cnt" id="selcnt"></span>' +
       '<button class="btn gold" id="pcard">' + ic('card') + 'আইডি কার্ড প্রিন্ট</button><button class="btn" id="ppass">' + ic('photo') + 'পাসপোর্ট ছবি</button>' +
-      '<button class="btn" id="pdl">' + ic('down') + 'ছবি ডাউনলোড</button><button class="btn" id="pcopy">' + ic('copy') + 'কপি</button><button class="btn" id="pxls">' + ic('sheet') + 'এক্সেল</button><button class="btn red" id="pdel">' + ic('trash') + 'ডিলিট</button></div>' +
+      '<button class="btn" id="psms">' + ic('phone2') + 'SMS</button><button class="btn" id="pdl">' + ic('down') + 'ছবি ডাউনলোড</button><button class="btn" id="pcopy">' + ic('copy') + 'কপি</button><button class="btn" id="pxls">' + ic('sheet') + 'এক্সেল</button><button class="btn red" id="pdel">' + ic('trash') + 'ডিলিট</button></div>' +
       '<div id="tbl"></div>';
     document.getElementById('ft').value = S.fStatus;
     var q = document.getElementById('q');
@@ -266,6 +272,7 @@
     document.getElementById('ppass').onclick = function () { openPassportPrint(targets()); };
     document.getElementById('pcopy').onclick = function () { copyRows(targets()); };
     document.getElementById('pdl').onclick = function () { downloadPhotos(targets()); };
+    document.getElementById('psms').onclick = function () { openSms(targets(), ''); };
     document.getElementById('pxls').onclick = function () { exportExcel(targets()); };
     document.getElementById('pdel').onclick = function () { deleteStudents(selectedList()); };
     drawTable();
@@ -560,9 +567,9 @@
   }
   window.addEventListener('afterprint', function () { document.getElementById('print-root').innerHTML = ''; });
 
-  function openCardPrint(list) {
+  function openCardPrint(list, toData) {
     if (!list.length) return toast('কোনো শিক্ষার্থী নেই');
-    var bad = list.filter(function (s) { return issues(s).length; }).length;
+    var bad = toData ? 0 : list.filter(function (s) { return issues(s).length; }).length;
     var bg = modal('<h2>🪪 আইডি কার্ড প্রিন্ট — ' + list.length + ' জন</h2>' +
       (bad ? '<div class="warnbox">' + bad + ' জনের তথ্যে সমস্যা আছে (যাচাই দরকার / ছবি নেই / আইডি নেই)। চাইলে এখনই প্রিন্ট করতে পারেন, অথবা আগে ঠিক করে নিন।</div>' : '') +
       '<b>কোথায় প্রিন্ট করবেন</b><div class="opt-row"><label><input type="radio" name="mode" value="pvc" checked> PVC কার্ড (প্রতি পাতায় ১টি, CR80 সাইজ)</label><label><input type="radio" name="mode" value="a4"> A4 শিট (৯টি কার্ড, কাটিং মার্ক সহ)</label></div>' +
@@ -574,18 +581,19 @@
     bg.querySelector('[data-x=go]').onclick = function () {
       var mode = bg.querySelector('[name=mode]:checked').value, side = bg.querySelector('[name=side]:checked').value, order = bg.querySelector('[name=order]:checked').value;
       bg.remove();
-      printCards(list, mode, side, order);
+      printCards(list, mode, side, order, toData);
     };
   }
 
-  function printCards(list, mode, side, order) {
+  function printCards(list, mode, side, order, toData) {
     var cfg = cardCfg();
+    toData = toData || cardData;
     var backSvg = CMCard.back(cfg, { bleed: mode === 'a4' ? 30 : 0 });
     var html = '', css;
     if (mode === 'pvc') {
       var ox = +S.settings.pvc_offset_x || 0, oy = +S.settings.pvc_offset_y || 0, sc = (+S.settings.pvc_scale || 100) / 100;
       css = '@page{size:54mm 85.6mm;margin:0} .pg{width:54mm;height:85.6mm} .pg svg{width:54mm;height:85.6mm;transform:translate(' + ox + 'mm,' + oy + 'mm) scale(' + sc + ');transform-origin:center}';
-      var fronts = list.map(function (s) { return '<div class="pg">' + CMCard.front(cardData(s), cfg) + '</div>'; });
+      var fronts = list.map(function (s) { return '<div class="pg">' + CMCard.front(toData(s), cfg) + '</div>'; });
       var backs = list.map(function () { return '<div class="pg">' + backSvg + '</div>'; });
       if (side === 'front') html = fronts.join('');
       else if (side === 'back') html = backs.join('');
@@ -606,7 +614,7 @@
       };
       for (var p = 0; p < list.length; p += 9) {
         var chunk = list.slice(p, p + 9);
-        var fp = '<div class="pg">' + chunk.map(function (s, i) { return cell(i, CMCard.front(cardData(s), cfg, { bleed: 30 })); }).join('') + marks + '</div>';
+        var fp = '<div class="pg">' + chunk.map(function (s, i) { return cell(i, CMCard.front(toData(s), cfg, { bleed: 30 })); }).join('') + marks + '</div>';
         var bp = '<div class="pg">' + chunk.map(function (s, i) { return cell(i, backSvg, true); }).join('') + marks + '</div>';
         if (side !== 'back') html += fp;
         if (side !== 'front') html += bp;
@@ -1069,11 +1077,397 @@
   /* ---------- settings ---------- */
   var SET_FIELDS = [
     ['card_title', 'কার্ডের শিরোনাম'], ['name1', 'প্রতিষ্ঠানের নাম (১ম লাইন)'], ['name2', 'প্রতিষ্ঠানের নাম (২য় লাইন)'], ['address', 'ঠিকানা'], ['slogan', 'সামনের নিচের স্লোগান'],
-    ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['pad_name_en', 'প্যাড: ইংরেজি নাম'], ['pad_estd', 'প্যাড: স্থাপিত'], ['pad_address', 'প্যাড: ঠিকানা লাইন'], ['pad_contact', 'প্যাড: ইমেইল ও মোবাইল'], ['pad_sign_place', 'প্রত্যয়নে স্বাক্ষরের নিচে ঠিকানা'], ['cert_body', 'প্রত্যয়নপত্রের লেখা ({নাম}, {পিতা}, {মাতা}, {গ্রাম}, {ওয়ার্ড}, {ডাকঘর}, {উপজেলা}, {জেলা}, {শ্রেণি}, {রোল}, {সে}, {তার})'], ['cert_wish', 'প্রত্যয়নের শেষ লাইন'], ['test_body', 'প্রশংসাপত্রের লেখা (আরও: {জন্মতারিখ}, {শিক্ষাবর্ষ}, {ছাত্রছাত্রী}, {তাকে})'], ['tc_body', 'ছাড়পত্রের (TC) লেখা'], ['cert_memo_tpl', 'স্মারক নম্বরের ধরন ({বছর}, {শ্রেণি}, {n} = ক্রমিক)'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
+    ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['pad_name_en', 'প্যাড: ইংরেজি নাম'], ['pad_estd', 'প্যাড: স্থাপিত'], ['pad_address', 'প্যাড: ঠিকানা লাইন'], ['pad_contact', 'প্যাড: ইমেইল ও মোবাইল'], ['pad_sign_place', 'প্রত্যয়নে স্বাক্ষরের নিচে ঠিকানা'], ['cert_body', 'প্রত্যয়নপত্রের লেখা ({নাম}, {পিতা}, {মাতা}, {গ্রাম}, {ওয়ার্ড}, {ডাকঘর}, {উপজেলা}, {জেলা}, {শ্রেণি}, {রোল}, {সে}, {তার})'], ['cert_wish', 'প্রত্যয়নের শেষ লাইন'], ['test_body', 'প্রশংসাপত্রের লেখা (আরও: {জন্মতারিখ}, {শিক্ষাবর্ষ}, {ছাত্রছাত্রী}, {তাকে})'], ['tc_body', 'ছাড়পত্রের (TC) লেখা'], ['pass_mark', 'পাস নম্বর (%)'], ['fee_monthly', 'মাসিক বেতন (যেমন *=300; ৯ম=400; ১০ম=400)'], ['cert_memo_tpl', 'স্মারক নম্বরের ধরন ({বছর}, {শ্রেণি}, {n} = ক্রমিক)'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
     ['notice1', 'নোটিশ (১ম লাইন)'], ['notice2', 'নোটিশ (২য় লাইন)'], ['principal', 'স্বাক্ষরের নিচে পদবি'], ['default_session', 'ডিফল্ট শিক্ষাবর্ষ'], ['qr_text', 'QR কোড: খালি রাখলে মাদ্রাসার নাম, ঠিকানা, ফোন, ইমেইল, ওয়েব দিয়ে কন্টাক্ট কার্ড হবে; চাইলে অন্য লেখা/লিংক দিন']
   ];
 
 
+
+
+
+
+
+  /* ---------- SMS ---------- */
+  function smsFill(tpl, s, extra) {
+    var map = Object.assign({ 'নাম': s.name_bn || '', 'শ্রেণি': s['class'] || '', 'রোল': s.roll ? toBn(s.roll) : '', 'আইডি': s.student_id || '', 'তারিখ': bnDate(new Date()) }, extra || {});
+    return String(tpl || '').replace(/\{([^}]+)\}/g, function (m, k) { return map[k] != null ? map[k] : m; });
+  }
+  function smsParts(t) { var uni = /[^\x00-\x7F]/.test(t), n = t.length; return uni ? (n <= 70 ? 1 : Math.ceil(n / 67)) : (n <= 160 ? 1 : Math.ceil(n / 153)); }
+  function openSms(list, tpl, extra) {
+    if (!list.length) return toast('কাউকে পাওয়া যায়নি');
+    var valid = list.filter(function (s) { return /^(?:\+?88)?01[3-9]\d{8}$/.test(toEn(s.mobile || '').replace(/[\s-]/g, '')); });
+    var bg = modal('<h2>অভিভাবককে SMS (' + toBn(valid.length) + ' জন)</h2>' +
+      (valid.length < list.length ? '<div class="warnbox">' + toBn(list.length - valid.length) + ' জনের মোবাইল নম্বর নেই বা ঠিক নয়, তাদের পাঠানো যাবে না।</div>' : '') +
+      (S.settings.sms_url ? '' : '<div class="warnbox">SMS গেটওয়ে এখনো সেট করা নেই, তাই এখন শুধু টেস্ট হবে (আসলে পাঠানো হবে না)। সিস্টেম → SMS থেকে সেট করুন।</div>') +
+      '<div class="form"><label class="full">মেসেজ <small style="color:var(--mut)">({নাম}, {শ্রেণি}, {রোল}, {আইডি}, {তারিখ}' + (extra && extra['মাস'] ? ', {মাস}' : '') + ' নিজে থেকে বসবে)</small><textarea id="smt" rows="4">' + esc(tpl || '') + '</textarea></label></div>' +
+      '<div class="sms-prev"><b>নমুনা:</b> <span id="smp"></span><div id="smc" class="help"></div></div>' +
+      '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="go">পাঠান</button></div>');
+    var t = bg.querySelector('#smt');
+    function pv() { var x = smsFill(t.value, valid[0] || list[0], extra); bg.querySelector('#smp').textContent = x; var p = smsParts(x); bg.querySelector('#smc').textContent = toBn(x.length) + ' অক্ষর · প্রতি জনে ' + toBn(p) + 'টি SMS · মোট প্রায় ' + toBn(p * valid.length) + 'টি'; }
+    t.oninput = pv; pv();
+    bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+    bg.querySelector('[data-x=go]').onclick = function () {
+      if (!t.value.trim() || !valid.length) return toast('মেসেজ লিখুন');
+      var b = this; b.disabled = true; toast('পাঠানো হচ্ছে…', 3000);
+      api('sms_send', { items: valid.map(function (s) { return { number: s.mobile, name: s.name_bn, message: smsFill(t.value, s, extra) }; }) }).then(function (j) {
+        bg.remove(); toast((j.test ? 'টেস্ট: ' : '') + toBn(j.ok) + 'টি সফল' + (j.fail ? ', ' + toBn(j.fail) + 'টি ব্যর্থ' : '') + (j.test ? ' (গেটওয়ে সেট না থাকায় আসলে যায়নি)' : ' ✔'), 5000);
+      }).catch(function () { b.disabled = false; });
+    };
+  }
+  function sysSms(el) {
+    el.innerHTML = '<div class="panel"><h3>SMS গেটওয়ে</h3><p class="help">বাংলাদেশের যেকোনো SMS কোম্পানির (যেমন BulkSMSBD, SSL Wireless, Alpha SMS) API লিংক এখানে দিন। লিংকে নম্বরের জায়গায় <b>{number}</b> আর মেসেজের জায়গায় <b>{message}</b> লিখুন। কোম্পানি থেকে API key আর Sender ID পাবেন।<br>উদাহরণ: <code>https://bulksmsbd.net/api/smsapi?api_key=আপনার_KEY&amp;type=text&amp;number={number}&amp;senderid=আপনার_ID&amp;message={message}</code></p>' +
+      '<div class="form"><label class="full">API লিংক<input id="surl" value="' + esc(S.settings.sms_url || '') + '" placeholder="https://...{number}...{message}"></label>' +
+      '<label class="full">অনুপস্থিতির মেসেজ<textarea id="sabs" rows="2">' + esc(S.settings.sms_absent || '') + '</textarea></label><label class="full">বকেয়ার মেসেজ<textarea id="sdue" rows="2">' + esc(S.settings.sms_due || '') + '</textarea></label></div>' +
+      '<div class="foot"><input id="stn" placeholder="টেস্ট নম্বর 01XXXXXXXXX" style="padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;margin-right:auto"><button class="btn" id="stest">টেস্ট SMS পাঠান</button><button class="btn pri" id="ssave">✔ সেভ করুন</button></div></div>' +
+      '<div class="panel"><h3>পাঠানো SMS</h3><div id="slog"><p class="help">লোড হচ্ছে…</p></div></div>';
+    el.querySelector('#ssave').onclick = function () { api('settings', { sms_url: el.querySelector('#surl').value.trim(), sms_absent: el.querySelector('#sabs').value, sms_due: el.querySelector('#sdue').value }).then(function (j) { S.settings = j.settings; toast('সেভ হয়েছে ✔'); }); };
+    el.querySelector('#stest').onclick = function () {
+      var n = el.querySelector('#stn').value.trim(); if (!n) return toast('টেস্ট নম্বর লিখুন');
+      api('sms_send', { items: [{ number: n, name: 'টেস্ট', message: 'CMAM টেস্ট SMS ✔' }] }).then(function (j) { toast(j.test ? 'গেটওয়ে সেট করা নেই (আগে সেভ করুন)' : j.ok ? 'পাঠানো হয়েছে ✔' : 'ব্যর্থ, নিচের লগ দেখুন', 4000); sysSms(el); });
+    };
+    api('sms_log&limit=200').then(function (j) {
+      var ST = { sent: 'পাঠানো', failed: 'ব্যর্থ', test: 'টেস্ট', invalid: 'ভুল নম্বর' };
+      el.querySelector('#slog').innerHTML = j.items.length ? '<div style="max-height:50vh;overflow:auto"><table class="reg"><thead><tr><th>সময়</th><th>নম্বর</th><th>নাম</th><th>মেসেজ</th><th>অবস্থা</th></tr></thead><tbody>' +
+        j.items.map(function (r) { return '<tr><td style="white-space:nowrap">' + fmtAt(r.at) + '</td><td>' + esc(r.number) + '</td><td>' + esc(r.name || '') + '</td><td style="font-size:13px">' + esc(r.message) + '</td><td title="' + esc(r.response || '') + '"><span class="tag ' + (r.status === 'sent' ? 'act-add' : r.status === 'test' ? 'act-login' : 'act-delete') + '">' + (ST[r.status] || r.status) + '</span></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="help">এখনো কোনো SMS পাঠানো হয়নি।</p>';
+    });
+  }
+
+  /* ---------- teachers ---------- */
+  function teacherCard(t) {
+    return { name: t.name_bn || t.name_en || '', id: t.staff_id || '', photo: photoUrl(t), pos: t.photo_pos || '', title: 'শিক্ষক পরিচয়পত্র',
+      rows: [['user', 'পদবি', t.designation || ''], ['id', 'শিক্ষক আইডি', t.staff_id || ''], t.blood_group ? ['book', 'রক্তের গ্রুপ', t.blood_group] : ['book', 'বিষয়', t.subject || ''], ['phone', 'মোবাইল', toEn(t.mobile || '')]] };
+  }
+  var TFIELDS = [['name_bn', 'নাম (বাংলা) *'], ['name_en', 'Name (English)'], ['designation', 'পদবি (যেমন সহকারী শিক্ষক)'], ['subject', 'বিষয়'], ['mobile', 'মোবাইল'], ['email', 'ইমেইল'], ['blood_group', 'রক্তের গ্রুপ'], ['joining_date', 'যোগদানের তারিখ'], ['nid', 'জাতীয় পরিচয়পত্র নং'], ['staff_id', 'শিক্ষক আইডি (খালি রাখলে নিজে থেকে)'], ['sort_order', 'তালিকায় ক্রম (১, ২, ৩…)'], ['address', 'ঠিকানা']];
+  function renderTeachers() {
+    var m = document.getElementById('main');
+    document.getElementById('pacts').innerHTML = '<button class="btn" id="tcards">' + ic('card') + 'সবার আইডি কার্ড</button><button class="btn pri" id="tadd">' + ic('plus') + 'নতুন শিক্ষক</button>';
+    m.innerHTML = '<div class="panel"><p class="help">লোড হচ্ছে…</p></div>';
+    api('teacher_list').then(function (j) {
+      S.teachers = j.items;
+      m.innerHTML = '<div class="panel">' + (j.items.length ? '<table class="reg"><thead><tr><th></th><th>আইডি</th><th>নাম</th><th>পদবি</th><th>বিষয়</th><th>মোবাইল</th><th></th></tr></thead><tbody>' +
+        j.items.map(function (t) { return '<tr><td style="width:46px">' + (t.photo ? '<img src="' + photoUrl(t) + '" class="att-ph">' : '') + '</td><td>' + esc(t.staff_id || '') + '</td><td><b>' + esc(t.name_bn) + '</b><div style="font-size:12px;color:var(--mut)">' + esc(t.name_en || '') + '</div></td><td>' + esc(t.designation || '') + '</td><td>' + esc(t.subject || '') + '</td><td>' + esc(t.mobile || '') + '</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-te="' + t.id + '">✏️ এডিট</button> <button class="btn sm" data-tc="' + t.id + '">🪪 কার্ড</button></td></tr>'; }).join('') +
+        '</tbody></table>' : '<p class="help">এখনো কোনো শিক্ষক যোগ করা হয়নি। উপরের “নতুন শিক্ষক” বাটন চাপুন।</p>') + '</div>';
+      m.querySelectorAll('[data-te]').forEach(function (b) { b.onclick = function () { openTeacher(S.teachers.find(function (t) { return t.id == b.dataset.te; })); }; });
+      m.querySelectorAll('[data-tc]').forEach(function (b) { b.onclick = function () { openCardPrint([S.teachers.find(function (t) { return t.id == b.dataset.tc; })], teacherCard); }; });
+    });
+    document.getElementById('tadd').onclick = function () { openTeacher(null); };
+    document.getElementById('tcards').onclick = function () { if (S.teachers && S.teachers.length) openCardPrint(S.teachers.filter(function (t) { return t.active != 0; }), teacherCard); else toast('আগে শিক্ষক যোগ করুন'); };
+  }
+  function openTeacher(t) {
+    var isNew = !t; t = t || {};
+    var f = '<div class="form">' + TFIELDS.map(function (fd) { return '<label' + (fd[0] === 'address' ? ' class="full"' : '') + '>' + fd[1] + '<input name="' + fd[0] + '" value="' + esc(t[fd[0]] == null ? '' : t[fd[0]]) + '"></label>'; }).join('') + '</div>';
+    var bg = modal('<h2>' + (isNew ? 'নতুন শিক্ষক' : 'শিক্ষকের তথ্য: ' + esc(t.name_bn)) + '</h2><div class="edit-grid">' + f +
+      '<div><div class="preview-card" id="tpv"></div><div class="photo-box"><img id="tpimg" src="' + (photoUrl(t) || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') + '"><div><input type="file" id="tpf" accept="image/*" style="display:none"><button class="btn" id="tpb" type="button">📷 ছবি ' + (t.photo ? 'বদলান' : 'দিন') + '</button></div></div></div></div>' +
+      '<div class="foot">' + (isNew || !isAdmin() ? '' : '<button class="btn red" data-x="del" style="margin-right:auto">🗑 ডিলিট</button>') + '<button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">✔ সেভ করুন</button></div>', true);
+    var newPhoto = null;
+    function vals() { var o = {}; bg.querySelectorAll('.form input').forEach(function (i) { o[i.name] = i.value.trim(); }); return o; }
+    function pv() { var o = Object.assign({}, t, vals()); var d = teacherCard(o); if (newPhoto) d.photo = newPhoto.url; bg.querySelector('#tpv').innerHTML = CMCard.front(d, cardCfg()); CMCard.fitTexts(bg.querySelector('#tpv')); }
+    bg.querySelector('.form').addEventListener('input', pv); document.fonts.ready.then(pv);
+    var pf = bg.querySelector('#tpf');
+    bg.querySelector('#tpb').onclick = function () { pf.click(); };
+    pf.onchange = function () { if (!pf.files[0]) return; newPhoto = { file: pf.files[0], url: URL.createObjectURL(pf.files[0]) }; bg.querySelector('#tpimg').src = newPhoto.url; pv(); };
+    bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+    var del = bg.querySelector('[data-x=del]');
+    if (del) del.onclick = function () { api('teacher_delete', { id: t.id }).then(function () { bg.remove(); toast('ট্র্যাশে গেছে'); renderTeachers(); }); };
+    bg.querySelector('[data-x=yes]').onclick = function () {
+      var o = vals(); if (!o.name_bn) return toast('নাম লিখুন');
+      if (!isNew) o.id = t.id;
+      api('teacher_save', o).then(function (j) {
+        if (!newPhoto) return j;
+        var fd = new FormData(); fd.append('id', j.item.id); fd.append('file', newPhoto.file);
+        return api('teacher_photo', fd);
+      }).then(function () { bg.remove(); toast('সেভ হয়েছে ✔'); renderTeachers(); }).catch(function () { });
+    };
+  }
+
+  /* ---------- fees ---------- */
+  var BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  function monthBn(ym) { return ym ? BN_MONTHS[+ym.slice(5, 7) - 1] + ' ' + toBn(ym.slice(0, 4)) : ''; }
+  function monthlyFee(cls) {
+    var def = 0, hit = null;
+    String(S.settings.fee_monthly || '').split(/[;\n]/).forEach(function (p) { var kv = p.split('='); if (kv.length < 2) return; var k = kv[0].trim(), v = +toEn(kv[1].trim()) || 0; if (k === '*') def = v; else if (k === cls) hit = v; });
+    return hit != null ? hit : def;
+  }
+  function sessionYear() { return +((toEn(S.settings.default_session || '').match(/\d{4}/) || [new Date().getFullYear()])[0]); }
+  function taka(n) { return '৳' + toBn((+n).toLocaleString('en-IN', { maximumFractionDigits: 2 })); }
+  function renderFees() {
+    var m = document.getElementById('main');
+    S.feeTab = S.feeTab || 'collect';
+    m.innerHTML = '<div class="stats sys-tabs">' + [['collect', 'টাকা নিন'], ['report', 'আদায়ের হিসাব'], ['due', 'বকেয়া তালিকা']].map(function (t) { return '<button class="stat' + (S.feeTab === t[0] ? ' on' : '') + '" data-ft="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="feeb"></div>';
+    m.querySelectorAll('[data-ft]').forEach(function (b) { b.onclick = function () { S.feeTab = b.dataset.ft; renderFees(); }; });
+    ({ collect: feeCollect, report: feeReport, due: feeDue })[S.feeTab](document.getElementById('feeb'));
+  }
+  function feeCollect(el) {
+    el.innerHTML = '<div class="fee-grid"><div class="panel"><div class="bar" style="margin:0"><div class="search">' + ic('search') + '<input type="search" id="fq" placeholder="আইডি স্ক্যান করুন বা নাম/রোল লিখুন" style="padding-right:14px" autocomplete="off"></div></div><div id="fsug" class="fsug"></div><div id="fstu"><p class="help" style="margin-top:14px">শিক্ষার্থী বাছাই করলে মাসিক বেতনের হিসাব দেখাবে।</p></div></div><div class="panel" id="fhist"><h3>লেনদেন</h3><p class="help">—</p></div></div>';
+    var q = el.querySelector('#fq'); q.focus();
+    function pick(s) { el.querySelector('#fsug').innerHTML = ''; q.value = ''; S.feeStu = s.id; showStudent(s); }
+    q.oninput = function () {
+      var v = q.value.trim().toLowerCase(), ve = toEn(v);
+      if (v.length < 2) { el.querySelector('#fsug').innerHTML = ''; return; }
+      var L = S.students.filter(function (s) { return (s.student_id || '') === ve || [s.name_bn, s.name_en, s.student_id].join(' ').toLowerCase().indexOf(v) >= 0; }).slice(0, 8);
+      el.querySelector('#fsug').innerHTML = L.map(function (s) { return '<button data-pk="' + s.id + '">' + (s.photo ? '<img src="' + photoUrl(s) + '">' : '<span class="ph"></span>') + '<b>' + esc(s.name_bn) + '</b><small>' + esc(s.student_id || '') + ' · ' + esc(s['class'] || '') + (s.roll ? ' · রোল ' + esc(s.roll) : '') + '</small></button>'; }).join('');
+      el.querySelectorAll('[data-pk]').forEach(function (b) { b.onclick = function () { pick(S.students.find(function (s) { return s.id == b.dataset.pk; })); }; });
+    };
+    q.onkeydown = function (e) { if (e.key !== 'Enter') return; var v = toEn(q.value.trim()), s = S.students.find(function (x) { return x.student_id === v; }); if (s) pick(s); else { var f = el.querySelector('[data-pk]'); if (f) f.click(); } };
+    function showStudent(s) {
+      api('fee_student&id=' + s.id).then(function (j) {
+        var paid = {}; j.items.forEach(function (p) { if (p.fee_month) paid[p.fee_month] = p; });
+        var y = sessionYear(), fee = monthlyFee(s['class']), now = new Date(), curYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        var months = []; for (var i = 1; i <= 12; i++) months.push(y + '-' + String(i).padStart(2, '0'));
+        var sel = {};
+        months.forEach(function (mm) { if (!paid[mm] && mm <= curYm) sel[mm] = true; });
+        var heads = String(S.settings.fee_heads || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        el.querySelector('#fstu').innerHTML = '<div class="fee-stu">' + (s.photo ? '<img src="' + photoUrl(s) + '">' : '') + '<div><b>' + esc(s.name_bn) + '</b><span>' + esc(s.student_id || '') + ' · ' + esc(s['class'] || '') + (s.roll ? ' · রোল ' + esc(toBn(s.roll)) : '') + ' · পিতা: ' + esc(s.father || '—') + '</span></div></div>' +
+          '<h3 style="margin-top:14px">মাসিক বেতন (' + toBn(y) + ', প্রতি মাসে ' + taka(fee) + ')</h3><div class="mgrid">' + months.map(function (mm) {
+            var p = paid[mm];
+            return '<button class="mcell ' + (p ? 'paid' : mm <= curYm ? 'due' : 'fut') + (sel[mm] ? ' sel' : '') + '" data-mm="' + mm + '"' + (p ? ' disabled title="রসিদ ' + p.receipt_no + '"' : '') + '><b>' + BN_MONTHS[+mm.slice(5) - 1] + '</b><small>' + (p ? 'পরিশোধিত' : mm <= curYm ? 'বকেয়া' : 'অগ্রিম') + '</small></button>';
+          }).join('') + '</div><p class="help">বকেয়া মাসগুলো নিজে থেকে বাছাই হয়েছে। ক্লিক করে বাদ দিন বা অগ্রিম মাস যোগ করুন।</p>' +
+          '<h3>অন্যান্য ফি</h3><div id="oth"></div><button class="btn sm" id="addoth" type="button">＋ আরেকটি ফি</button>' +
+          '<div class="fee-pay"><label>তারিখ <input type="date" id="fdate" value="' + todayStr() + '"></label><label style="flex:1">নোট <input id="fnote" placeholder="ঐচ্ছিক"></label><div class="ftot">মোট <b id="ftot"></b></div><button class="btn pri" id="fgo">✔ টাকা নিন ও রসিদ</button></div>';
+        var oth = el.querySelector('#oth');
+        function addOther() { var d = document.createElement('div'); d.className = 'orow'; d.innerHTML = '<select>' + heads.map(function (h) { return '<option>' + esc(h) + '</option>'; }).join('') + '</select><input type="number" min="0" placeholder="টাকা"><button type="button" class="btn sm">✕</button>'; d.querySelector('button').onclick = function () { d.remove(); total(); }; d.querySelector('input').oninput = total; oth.appendChild(d); }
+        function total() {
+          var t = Object.keys(sel).filter(function (k) { return sel[k]; }).length * fee;
+          oth.querySelectorAll('.orow input').forEach(function (i) { t += +i.value || 0; });
+          el.querySelector('#ftot').textContent = taka(t); return t;
+        }
+        el.querySelector('#addoth').onclick = function () { addOther(); };
+        el.querySelectorAll('.mcell:not([disabled])').forEach(function (b) { b.onclick = function () { sel[b.dataset.mm] = !sel[b.dataset.mm]; b.classList.toggle('sel', sel[b.dataset.mm]); total(); }; });
+        total();
+        el.querySelector('#fgo').onclick = function () {
+          var items = Object.keys(sel).filter(function (k) { return sel[k]; }).sort().map(function (mm) { return { head: 'মাসিক বেতন', month: mm, amount: fee }; });
+          oth.querySelectorAll('.orow').forEach(function (r) { var a = +r.querySelector('input').value || 0; if (a > 0) items.push({ head: r.querySelector('select').value, month: '', amount: a }); });
+          if (!items.length || !total()) return toast('কোন মাস বা ফি নেবেন বাছাই করুন');
+          var b = this; b.disabled = true;
+          api('fee_pay', { student_db_id: s.id, items: items, date: el.querySelector('#fdate').value, note: el.querySelector('#fnote').value }).then(function (k) {
+            toast('রসিদ নং ' + toBn(k.receipt_no) + ' ✔', 3000); printReceipt(k.items); showStudent(s);
+          }).catch(function () { b.disabled = false; });
+        };
+        var byNo = {}; j.items.forEach(function (p) { (byNo[p.receipt_no] = byNo[p.receipt_no] || []).push(p); });
+        el.querySelector('#fhist').innerHTML = '<h3>লেনদেন: ' + esc(s.name_bn) + '</h3>' + (Object.keys(byNo).length ? '<table class="reg"><thead><tr><th>রসিদ</th><th>তারিখ</th><th>বিবরণ</th><th>টাকা</th><th></th></tr></thead><tbody>' +
+          Object.keys(byNo).sort(function (a, b) { return b - a; }).map(function (no) { var L = byNo[no], t = L.reduce(function (a, p) { return a + +p.amount; }, 0); return '<tr><td>' + toBn(no) + '</td><td>' + toBn(L[0].pay_date) + '</td><td style="font-size:13px">' + L.map(function (p) { return esc(p.head) + (p.fee_month ? ' (' + monthBn(p.fee_month) + ')' : ''); }).join(', ') + '</td><td><b>' + taka(t) + '</b></td><td style="white-space:nowrap"><button class="btn sm" data-rp="' + no + '">🖨</button>' + (isAdmin() ? ' <button class="btn sm" data-vd="' + no + '" title="রসিদ বাতিল">✕</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="help">এখনো কোনো লেনদেন নেই।</p>');
+        el.querySelectorAll('[data-rp]').forEach(function (b) { b.onclick = function () { printReceipt(byNo[b.dataset.rp]); }; });
+        el.querySelectorAll('[data-vd]').forEach(function (b) {
+          b.onclick = function () {
+            var bg = modal('<h2>রসিদ ' + toBn(b.dataset.vd) + ' বাতিল করবেন?</h2><p>ভুল এন্ট্রি হলে বাতিল করুন। হিসাব থেকে বাদ যাবে, তবে লগে থাকবে।</p><div class="foot"><button class="btn" data-x="no">না</button><button class="btn pri" style="background:var(--red);border-color:var(--red)" data-x="yes">বাতিল করুন</button></div>');
+            bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+            bg.querySelector('[data-x=yes]').onclick = function () { api('fee_void', { no: b.dataset.vd }).then(function () { bg.remove(); showStudent(s); }); };
+          };
+        });
+      });
+    }
+    if (S.feeStu) { var cur = S.students.find(function (x) { return x.id == S.feeStu; }); if (cur) showStudent(cur); }
+  }
+  function printReceipt(items) {
+    if (!items || !items.length) return;
+    var st = S.settings, p0 = items[0], t = items.reduce(function (a, p) { return a + +p.amount; }, 0);
+    var logo = st.logo || 'uploads/assets/logo_cmam.png';
+    function copy(label) {
+      return '<div class="rc"><div class="rc-h"><img src="' + esc(logo) + '"><div><b>' + esc(st.name1 + ' ' + st.name2) + '</b><span>' + esc(st.address || '') + ' · ' + esc(toBn(st.phone || '')) + '</span></div><em>' + label + '</em></div>' +
+        '<div class="rc-t">টাকা জমার রসিদ</div><div class="rc-m"><span>রসিদ নং: <b>' + toBn(p0.receipt_no) + '</b></span><span>তারিখ: <b>' + toBn(p0.pay_date.split('-').reverse().join('/')) + '</b></span></div>' +
+        '<div class="rc-m"><span>নাম: <b>' + esc(p0.name_bn) + '</b></span><span>আইডি: <b>' + esc(p0.student_id || '') + '</b></span><span>শ্রেণি: <b>' + esc(p0['class'] || '') + '</b></span></div>' +
+        '<table><thead><tr><th>ক্রম</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody>' + items.map(function (p, i) { return '<tr><td>' + toBn(i + 1) + '</td><td>' + esc(p.head) + (p.fee_month ? ' (' + monthBn(p.fee_month) + ')' : '') + '</td><td class="r">' + toBn((+p.amount).toFixed(0)) + '</td></tr>'; }).join('') +
+        '<tr class="tot"><td></td><td>মোট</td><td class="r">' + toBn(t.toFixed(0)) + '</td></tr></tbody></table>' + (p0.note ? '<div class="rc-n">নোট: ' + esc(p0.note) + '</div>' : '') +
+        '<div class="rc-s"><span>গ্রহণকারী: ' + esc(p0.username || '') + '</span><span><i></i>হিসাবরক্ষক / অধ্যক্ষ</span></div></div>';
+    }
+    var css = '@page{size:A4;margin:8mm}body{font-family:SolaimanLipi,"Hind Siliguri",sans-serif;color:#111}.rc{height:136mm;box-sizing:border-box;padding:4mm 6mm;position:relative}.rc+.rc{border-top:.4mm dashed #888}' +
+      '.rc-h{display:flex;align-items:center;gap:3mm;border-bottom:.4mm solid #1f7a4d;padding-bottom:2mm}.rc-h img{width:14mm;height:14mm;object-fit:contain}.rc-h b{display:block;font-size:15pt}.rc-h span{font-size:9.5pt}.rc-h em{margin-left:auto;font-style:normal;font-size:9pt;border:.3mm solid #999;padding:.5mm 2mm;border-radius:1mm}' +
+      '.rc-t{text-align:center;font-weight:700;font-size:13pt;margin:2.5mm 0}.rc-m{display:flex;gap:8mm;font-size:11pt;margin-bottom:1.5mm}' +
+      'table{width:100%;border-collapse:collapse;font-size:11pt;margin-top:2mm}th,td{border:.25mm solid #777;padding:1.3mm 2mm;text-align:left}th{background:#eef3ef}th:first-child{width:12mm}td.r{text-align:right;width:28mm}tr.tot td{font-weight:700}' +
+      '.rc-n{font-size:10pt;margin-top:2mm}.rc-s{position:absolute;left:6mm;right:6mm;bottom:5mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt}.rc-s i{display:block;border-top:.3mm solid #444;width:45mm;margin-bottom:1mm}';
+    runPrint(css, copy('অফিস কপি') + copy('শিক্ষার্থী কপি'), [logo]);
+  }
+  function feeReport(el) {
+    var from = S.feeFrom || todayStr().slice(0, 8) + '01', to = S.feeTo || todayStr();
+    el.innerHTML = '<div class="panel"><div class="opt-row"><label>থেকে <input type="date" id="ff" value="' + from + '"></label><label>পর্যন্ত <input type="date" id="ftt" value="' + to + '"></label><button class="btn" id="fpr">🖨 প্রিন্ট</button></div><div id="fres"><p class="help">লোড হচ্ছে…</p></div></div>';
+    var last = '';
+    function run() {
+      S.feeFrom = el.querySelector('#ff').value; S.feeTo = el.querySelector('#ftt').value;
+      api('fee_list&from=' + S.feeFrom + '&to=' + S.feeTo).then(function (j) {
+        var ok = j.items.filter(function (p) { return p.void != 1; }), byHead = {}, tot = 0;
+        ok.forEach(function (p) { byHead[p.head] = (byHead[p.head] || 0) + +p.amount; tot += +p.amount; });
+        last = '<div class="fsum">' + Object.keys(byHead).map(function (h) { return '<div><span>' + esc(h) + '</span><b>' + taka(byHead[h]) + '</b></div>'; }).join('') + '<div class="all"><span>মোট আদায়</span><b>' + taka(tot) + '</b></div></div>' +
+          '<table class="reg"><thead><tr><th>রসিদ</th><th>তারিখ</th><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>বিবরণ</th><th>টাকা</th><th>গ্রহণকারী</th></tr></thead><tbody>' +
+          j.items.map(function (p) { return '<tr' + (p.void == 1 ? ' class="void"' : '') + '><td>' + toBn(p.receipt_no) + '</td><td>' + toBn(p.pay_date) + '</td><td>' + esc(p.name_bn) + ' <small>' + esc(p.student_id || '') + '</small></td><td>' + esc(p['class'] || '') + '</td><td>' + esc(p.head) + (p.fee_month ? ' (' + monthBn(p.fee_month) + ')' : '') + (p.void == 1 ? ' — বাতিল' : '') + '</td><td>' + taka(p.amount) + '</td><td>' + esc(p.username || '') + '</td></tr>'; }).join('') + '</tbody></table>';
+        el.querySelector('#fres').innerHTML = j.items.length ? last : '<p class="help">এই সময়ে কোনো আদায় নেই।</p>';
+      });
+    }
+    el.querySelector('#ff').onchange = run; el.querySelector('#ftt').onchange = run;
+    el.querySelector('#fpr').onclick = function () { runPrint('@page{size:A4;margin:10mm}body{font-family:SolaimanLipi,"Hind Siliguri",sans-serif}h2{text-align:center;font-size:14pt}.fsum{display:flex;flex-wrap:wrap;gap:4mm;margin-bottom:4mm}.fsum div{border:.3mm solid #999;padding:2mm 3mm}.fsum span{display:block;font-size:9pt}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:.25mm solid #888;padding:1mm 1.5mm;text-align:left}.void{color:#999;text-decoration:line-through}', '<h2>' + esc(S.settings.name1 + ' ' + S.settings.name2) + '<br><small>আদায়ের হিসাব: ' + toBn(S.feeFrom) + ' থেকে ' + toBn(S.feeTo) + '</small></h2>' + last, []); };
+    run();
+  }
+  function feeDue(el) {
+    var now = new Date(), ym = S.dueYm || now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    var cls = S.dueCls || '';
+    el.innerHTML = '<div class="panel"><div class="opt-row"><label>মাস <input type="month" id="dym" value="' + ym + '"></label><label>শ্রেণি <select id="dcl"><option value="">সব শ্রেণি</option>' + classList().map(function (c) { return '<option' + (c === cls ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label><button class="btn" id="dpr">🖨 প্রিন্ট</button><button class="btn" id="dsms">বকেয়াদের SMS</button></div><div id="dres"></div></div>';
+    var last = '', L = [];
+    function run() {
+      S.dueYm = el.querySelector('#dym').value; S.dueCls = el.querySelector('#dcl').value;
+      api('fee_paid_month&month=' + S.dueYm).then(function (j) {
+        L = S.students.filter(function (s) { return (!S.dueCls || s['class'] === S.dueCls) && j.ids.indexOf(+s.id) < 0; }).sort(function (a, b) { return classOrder(a['class']) - classOrder(b['class']) || (parseInt(toEn(a.roll)) || 999) - (parseInt(toEn(b.roll)) || 999); });
+        var sum = L.reduce(function (a, s) { return a + monthlyFee(s['class']); }, 0);
+        last = '<p><b>' + monthBn(S.dueYm) + '</b> মাসের বেতন বাকি: <b>' + toBn(L.length) + ' জন</b>, মোট ' + taka(sum) + '</p><table class="reg"><thead><tr><th>আইডি</th><th>নাম</th><th>শ্রেণি</th><th>রোল</th><th>অভিভাবকের মোবাইল</th><th>টাকা</th></tr></thead><tbody>' +
+          L.map(function (s) { return '<tr><td>' + esc(s.student_id || '') + '</td><td>' + esc(s.name_bn) + '</td><td>' + esc(s['class'] || '') + '</td><td>' + esc(toBn(s.roll || '')) + '</td><td>' + esc(s.mobile || '') + '</td><td>' + taka(monthlyFee(s['class'])) + '</td></tr>'; }).join('') + '</tbody></table>';
+        el.querySelector('#dres').innerHTML = last;
+      });
+    }
+    el.querySelector('#dym').onchange = run; el.querySelector('#dcl').onchange = run;
+    el.querySelector('#dsms').onclick = function () { openSms(L, S.settings.sms_due, { 'মাস': monthBn(S.dueYm) }); };
+    el.querySelector('#dpr').onclick = function () { runPrint('@page{size:A4;margin:10mm}body{font-family:SolaimanLipi,"Hind Siliguri",sans-serif}h2{text-align:center;font-size:14pt}table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:.25mm solid #888;padding:1.2mm 2mm;text-align:left}', '<h2>' + esc(S.settings.name1 + ' ' + S.settings.name2) + '<br><small>বকেয়া তালিকা' + (S.dueCls ? ': ' + esc(S.dueCls) + ' শ্রেণি' : '') + '</small></h2>' + last, []); };
+    run();
+  }
+
+  /* ---------- results ---------- */
+  function subjectsFor(cls) {
+    var lines = String(S.settings.subjects || '').split(/\r?\n/), def = [], hit = null;
+    lines.forEach(function (l) {
+      var i = l.indexOf(':'); if (i < 0) return;
+      var k = l.slice(0, i).trim(), list = l.slice(i + 1).split(',').map(function (x) { var p = x.split('='); return { name: p[0].trim(), full: +toEn(p[1] || 100) || 100 }; }).filter(function (x) { return x.name; });
+      if (k === '*') def = list; else if (k === cls) hit = list;
+    });
+    return hit || def;
+  }
+  function gradeOf(pct) {
+    if (pct >= 80) return ['A+', 5]; if (pct >= 70) return ['A', 4]; if (pct >= 60) return ['A-', 3.5]; if (pct >= 50) return ['B', 3];
+    if (pct >= 40) return ['C', 2]; if (pct >= (+S.settings.pass_mark || 33)) return ['D', 1]; return ['F', 0];
+  }
+  /* totals, GPA and merit position for every student of a class */
+  function computeResults(L, subs, marks) {
+    var res = {};
+    L.forEach(function (s) {
+      var m = marks[s.id] || {}, tot = 0, full = 0, pts = 0, fail = false, any = false, cnt = 0, rows = [];
+      subs.forEach(function (sub) {
+        var v = m[sub.name], has = v != null && v !== '';
+        full += sub.full;
+        if (!has) { rows.push({ sub: sub, v: '', g: '', p: '' }); fail = true; return; }
+        any = true; cnt++;
+        var num = String(v).toUpperCase() === 'AB' ? 0 : +v;
+        var g = gradeOf(num / sub.full * 100);
+        if (g[1] === 0) fail = true;
+        tot += num; pts += g[1];
+        rows.push({ sub: sub, v: v, g: g[0], p: g[1] });
+      });
+      var gpa = fail ? 0 : (subs.length ? pts / subs.length : 0);
+      res[s.id] = { tot: tot, full: full, gpa: gpa, grade: !any ? '' : fail ? 'F' : gpaLetter(gpa), rows: rows, any: any, complete: cnt === subs.length };
+    });
+    var ranked = L.filter(function (s) { return res[s.id].any; }).sort(function (a, b) { var x = res[a.id], y = res[b.id]; return (y.gpa - x.gpa) || (y.tot - x.tot); });
+    ranked.forEach(function (s, i) { var prev = i && ranked[i - 1]; res[s.id].pos = prev && res[prev.id].gpa === res[s.id].gpa && res[prev.id].tot === res[s.id].tot ? res[prev.id].pos : i + 1; });
+    return res;
+  }
+  function gpaLetter(g) { return g >= 5 ? 'A+' : g >= 4 ? 'A' : g >= 3.5 ? 'A-' : g >= 3 ? 'B' : g >= 2 ? 'C' : g >= 1 ? 'D' : 'F'; }
+  function gpaTxt(g) { return toBn(g.toFixed(2)); }
+  function renderResult() {
+    var m = document.getElementById('main');
+    var exams = String(S.settings.exams || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var classes = classList().filter(function (c) { return S.students.some(function (s) { return s['class'] === c; }); });
+    S.rExam = exams.indexOf(S.rExam) >= 0 ? S.rExam : exams[0] || '';
+    S.rClass = classes.indexOf(S.rClass) >= 0 ? S.rClass : classes[0] || '';
+    var session = S.settings.default_session || '';
+    document.getElementById('pacts').innerHTML = '<button class="btn" id="rms">' + ic('print') + 'মার্কশিট প্রিন্ট</button><button class="btn" id="rml">' + ic('sheet') + 'মেধা তালিকা</button>';
+    m.innerHTML = '<div class="panel"><div class="opt-row res-pick"><label>পরীক্ষা <select id="rex">' + exams.map(function (e) { return '<option' + (e === S.rExam ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></label>' +
+      '<label>শ্রেণি <select id="rcl2">' + classes.map(function (c) { return '<option' + (c === S.rClass ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label><span class="help" style="margin:0">শিক্ষাবর্ষ ' + esc(toBn(session)) + ' · অনুপস্থিত হলে AB লিখুন · Enter চাপলে নিচের ঘরে যাবে</span>' +
+      '<span style="margin-left:auto"></span><button class="btn pri" id="rsave" disabled>✔ সেভ করুন</button></div><div id="rgrid"><p class="help">লোড হচ্ছে…</p></div>' +
+      (isAdmin() ? '<p class="help" style="margin-top:12px">বিষয় আর পূর্ণমান বদলাতে নিচের “বিষয় ও পরীক্ষা” অংশ দেখুন।</p>' : '') + '</div>' +
+      (isAdmin() ? '<div class="panel"><h3>বিষয় ও পরীক্ষা</h3><p class="help">প্রতি লাইনে একটি শ্রেণি: <b>শ্রেণি: বিষয়=পূর্ণমান, বিষয়=পূর্ণমান</b>। <b>*</b> মানে যেসব শ্রেণির আলাদা লাইন নেই। যেমন <code>৯ম: কুরআন মাজিদ ও তাজবীদ=100, হাদিস শরীফ=100, ...</code></p><div class="form"><label class="full">বিষয়<textarea id="rsubs" rows="5">' + esc(S.settings.subjects || '') + '</textarea></label><label class="full">পরীক্ষার নাম (প্রতি লাইনে একটি)<textarea id="rexs" rows="3">' + esc(S.settings.exams || '') + '</textarea></label></div><div class="foot"><button class="btn pri" id="rsset">✔ সেভ করুন</button></div></div>' : '');
+    var marks = {}, dirty = {}, L = [], subs = [];
+    function load() {
+      L = S.students.filter(function (s) { return s['class'] === S.rClass; }).sort(function (a, b) { return (parseInt(toEn(a.roll)) || 999) - (parseInt(toEn(b.roll)) || 999) || (a.class_serial || 0) - (b.class_serial || 0); });
+      subs = subjectsFor(S.rClass);
+      dirty = {}; updSave();
+      api('marks_get&exam=' + encodeURIComponent(S.rExam) + '&session=' + encodeURIComponent(session) + '&class=' + encodeURIComponent(S.rClass)).then(function (j) { marks = j.marks || {}; draw(); });
+    }
+    function draw() {
+      var res = computeResults(L, subs, marks), pass = +S.settings.pass_mark || 33;
+      document.getElementById('rgrid').innerHTML = !subs.length ? '<p class="help">এই শ্রেণির বিষয় দেওয়া নেই।</p>' : '<div class="res-wrap"><table class="reg res-tbl"><thead><tr><th>রোল</th><th class="nm">নাম</th>' +
+        subs.map(function (x) { return '<th class="sb" title="' + esc(x.name) + '">' + esc(x.name) + '<small>' + toBn(x.full) + '</small></th>'; }).join('') + '<th>মোট</th><th>GPA</th><th>গ্রেড</th><th>মেধা</th></tr></thead><tbody>' +
+        L.map(function (s, ri) {
+          var r = res[s.id], mm = marks[s.id] || {};
+          return '<tr><td>' + esc(s.roll || '') + '</td><td class="nm"><b>' + esc(s.name_bn) + '</b></td>' + subs.map(function (x, ci) {
+            var v = mm[x.name] == null ? '' : mm[x.name], low = v !== '' && (String(v).toUpperCase() === 'AB' || +v / x.full * 100 < pass);
+            return '<td><input class="mk' + (low ? ' low' : '') + '" data-s="' + s.id + '" data-sub="' + esc(x.name) + '" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(v) + '" inputmode="numeric"></td>';
+          }).join('') + '<td data-tot="' + s.id + '">' + (r.any ? toBn(r.tot) : '') + '</td><td data-gpa="' + s.id + '">' + (r.any ? gpaTxt(r.gpa) : '') + '</td><td data-gr="' + s.id + '" class="gr' + (r.grade === 'F' ? ' f' : '') + '">' + r.grade + '</td><td data-pos="' + s.id + '">' + (r.pos ? toBn(r.pos) : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      document.querySelectorAll('.mk').forEach(function (inp) {
+        inp.oninput = function () {
+          var sid = inp.dataset.s, sub = inp.dataset.sub, v = inp.value.trim();
+          marks[sid] = marks[sid] || {}; marks[sid][sub] = v;
+          dirty[sid + '|' + sub] = { student_db_id: +sid, subject: sub, marks: v };
+          var full = (subs.find(function (x) { return x.name === sub; }) || {}).full || 100, nv = +toEn(v);
+          inp.classList.toggle('low', v !== '' && (v.toUpperCase() === 'AB' || nv / full * 100 < pass));
+          inp.classList.toggle('bad', v !== '' && v.toUpperCase() !== 'AB' && (isNaN(nv) || nv > full || nv < 0));
+          refreshTotals(); updSave();
+        };
+        inp.onkeydown = function (e) {
+          if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          var r = +inp.dataset.r + (e.key === 'ArrowUp' ? -1 : 1), n = document.querySelector('.mk[data-r="' + r + '"][data-c="' + inp.dataset.c + '"]');
+          if (n) { n.focus(); n.select(); }
+        };
+      });
+    }
+    function refreshTotals() {
+      var res = computeResults(L, subs, marks);
+      L.forEach(function (s) {
+        var r = res[s.id];
+        document.querySelector('[data-tot="' + s.id + '"]').textContent = r.any ? toBn(r.tot) : '';
+        document.querySelector('[data-gpa="' + s.id + '"]').textContent = r.any ? gpaTxt(r.gpa) : '';
+        var g = document.querySelector('[data-gr="' + s.id + '"]'); g.textContent = r.grade; g.classList.toggle('f', r.grade === 'F');
+        document.querySelector('[data-pos="' + s.id + '"]').textContent = r.pos ? toBn(r.pos) : '';
+      });
+    }
+    function updSave() { var n = Object.keys(dirty).length, b = document.getElementById('rsave'); b.disabled = !n; b.lastChild.nodeValue = n ? ' সেভ করুন (' + toBn(n) + 'টি বদল)' : ' সেভ হয়েছে'; }
+    function save() {
+      var rows = Object.keys(dirty).map(function (k) { return dirty[k]; });
+      if (!rows.length) return Promise.resolve();
+      if (document.querySelector('.mk.bad')) { toast('লাল ঘরের নম্বর ঠিক করুন (পূর্ণমানের বেশি বা ভুল)'); return Promise.reject(); }
+      return api('marks_save', { exam: S.rExam, session: session, rows: rows }).then(function () { dirty = {}; updSave(); toast('নম্বর সেভ হয়েছে ✔'); });
+    }
+    function guard(fn) { if (Object.keys(dirty).length) save().then(fn).catch(function () { }); else fn(); }
+    document.getElementById('rsave').onclick = function () { save().catch(function () { }); };
+    document.getElementById('rex').onchange = function (e) { var v = e.target.value; guard(function () { S.rExam = v; load(); }); };
+    document.getElementById('rcl2').onchange = function (e) { var v = e.target.value; guard(function () { S.rClass = v; load(); }); };
+    document.getElementById('rms').onclick = function () { guard(function () { printMarksheets(L, subs, marks, S.rExam, session); }); };
+    document.getElementById('rml').onclick = function () { guard(function () { printMerit(L, subs, marks, S.rExam, session); }); };
+    var ss = document.getElementById('rsset');
+    if (ss) ss.onclick = function () { api('settings', { subjects: document.getElementById('rsubs').value, exams: document.getElementById('rexs').value }).then(function (j) { S.settings = j.settings; toast('সেভ হয়েছে ✔'); renderResult(); }); };
+    load();
+  }
+  var MS_CSS = '.ms-page{width:210mm;height:297mm;box-sizing:border-box;padding:12mm 15mm;position:relative;page-break-after:always;font-family:SolaimanLipi,"Hind Siliguri",sans-serif;color:#111;overflow:hidden}' +
+    '.ms-title{text-align:center;margin:2mm 0 4mm}.ms-title b{display:inline-block;font-size:18pt;border:.5mm solid #1f7a4d;color:#1f7a4d;padding:1mm 8mm;border-radius:2mm}.ms-title div{font-size:12.5pt;margin-top:2mm}' +
+    '.ms-info{display:flex;gap:6mm;align-items:flex-start;margin-bottom:4mm}.ms-info table{flex:1;font-size:12pt;border-collapse:collapse}.ms-info td{padding:1mm 2mm}.ms-info td:first-child{color:#444;width:32mm}' +
+    '.ms-photo{width:26mm;height:33mm;border:.3mm solid #555;object-fit:cover}' +
+    '.ms-tbl{width:100%;border-collapse:collapse;font-size:12pt}.ms-tbl th,.ms-tbl td{border:.3mm solid #666;padding:1.3mm 2mm;text-align:center}.ms-tbl th{background:#eef3ef}.ms-tbl td.l{text-align:left}.ms-tbl .f{color:#b3261e;font-weight:700}' +
+    '.ms-sum{display:flex;justify-content:space-between;margin-top:4mm;font-size:13pt;border:.3mm solid #666;padding:2.5mm 4mm;background:#fafcfa}.ms-sum b{font-size:14pt}' +
+    '.ms-scale{margin-top:4mm;font-size:9.5pt;color:#444}.ms-signs{margin-top:8mm;display:flex;align-items:flex-end;justify-content:space-between;font-size:11.5pt;text-align:center}.ms-signs div{width:30%}.ms-signs i{display:block;border-top:.3mm solid #444;margin-bottom:1mm}.ms-signs img{height:13mm;display:block;margin:0 auto -1mm}';
+  function printMarksheets(L, subs, marks, exam, session) {
+    var res = computeResults(L, subs, marks), st = S.settings, list = L.filter(function (s) { return res[s.id].any; });
+    if (!list.length) return toast('এই শ্রেণির কোনো নম্বর দেওয়া নেই');
+    var html = list.map(function (s) {
+      var r = res[s.id];
+      return '<div class="ms-page">' + padHead(st) + '<div class="ms-title"><b>একাডেমিক ট্রান্সক্রিপ্ট</b><div>' + esc(exam) + ', শিক্ষাবর্ষ ' + esc(toBn(session)) + '</div></div>' +
+        '<div class="ms-info"><table><tr><td>শিক্ষার্থীর নাম</td><td><b>' + esc(s.name_bn) + '</b></td></tr><tr><td>পিতার নাম</td><td>' + esc(s.father || '') + '</td></tr><tr><td>শ্রেণি / শাখা</td><td>' + esc(s['class'] || '') + (s.section ? ' / ' + esc(s.section) : '') + '</td></tr><tr><td>রোল / আইডি</td><td>' + esc(toBn(s.roll || '—')) + ' / ' + esc(s.student_id || '') + '</td></tr></table>' +
+        (s.photo ? '<img class="ms-photo" src="' + hiresUrl(s) + '">' : '') + '</div>' +
+        '<table class="ms-tbl"><thead><tr><th>ক্রম</th><th>বিষয়</th><th>পূর্ণমান</th><th>প্রাপ্ত নম্বর</th><th>গ্রেড</th><th>গ্রেড পয়েন্ট</th></tr></thead><tbody>' +
+        r.rows.map(function (x, i) { var f = x.g === 'F'; return '<tr><td>' + toBn(i + 1) + '</td><td class="l">' + esc(x.sub.name) + '</td><td>' + toBn(x.sub.full) + '</td><td' + (f ? ' class="f"' : '') + '>' + (x.v === '' ? '—' : esc(toBn(x.v))) + '</td><td' + (f ? ' class="f"' : '') + '>' + (x.g || '—') + '</td><td>' + (x.p === '' ? '—' : toBn(x.p.toFixed(2))) + '</td></tr>'; }).join('') +
+        '</tbody></table><div class="ms-sum"><span>মোট: <b>' + toBn(r.tot) + '</b> / ' + toBn(r.full) + '</span><span>GPA: <b>' + gpaTxt(r.gpa) + '</b></span><span>গ্রেড: <b' + (r.grade === 'F' ? ' class="f" style="color:#b3261e"' : '') + '>' + r.grade + '</b></span><span>মেধাক্রম: <b>' + (r.pos ? toBn(r.pos) : '—') + '</b> / ' + toBn(Object.keys(res).filter(function (k) { return res[k].any; }).length) + '</span></div>' +
+        '<div class="ms-scale">গ্রেডিং: ৮০-১০০ A+ (৫.০০), ৭০-৭৯ A (৪.০০), ৬০-৬৯ A- (৩.৫০), ৫০-৫৯ B (৩.০০), ৪০-৪৯ C (২.০০), ' + toBn(+st.pass_mark || 33) + '-৩৯ D (১.০০), এর কম F (০.০০)। কোনো বিষয়ে F হলে GPA ০.০০।</div>' +
+        '<div class="ms-signs"><div><i></i>শ্রেণি শিক্ষক</div><div><i></i>অভিভাবক</div><div>' + (st.signature ? '<img src="' + esc(st.signature) + '">' : '') + '<i></i>' + esc(st.principal || 'অধ্যক্ষ') + '</div></div></div>';
+    }).join('');
+    var imgs = []; html.replace(/src="([^"]+)"/g, function (m, u) { imgs.push(u); });
+    runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS + MS_CSS, html, imgs);
+  }
+  function printMerit(L, subs, marks, exam, session) {
+    var res = computeResults(L, subs, marks), st = S.settings;
+    var list = L.filter(function (s) { return res[s.id].any; }).sort(function (a, b) { return res[a.id].pos - res[b.id].pos; });
+    if (!list.length) return toast('এই শ্রেণির কোনো নম্বর দেওয়া নেই');
+    var css = '@page{size:A4 landscape;margin:8mm}body{font-family:SolaimanLipi,"Hind Siliguri",sans-serif}.h{text-align:center;margin-bottom:3mm}.h b{display:block;font-size:16pt}.h span{font-size:11pt}' +
+      'table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:.25mm solid #777;padding:1.2mm 1mm;text-align:center}th{background:#eee}td.l{text-align:left;white-space:nowrap}.f{color:#b3261e;font-weight:700}';
+    var html = '<div class="h"><b>' + esc(st.name1 + ' ' + st.name2) + '</b><span>মেধা তালিকা ও ফলাফল: ' + esc(exam) + ', ' + esc(S.rClass) + ' শ্রেণি, শিক্ষাবর্ষ ' + esc(toBn(session)) + '</span></div><table><thead><tr><th>মেধা</th><th>রোল</th><th>নাম</th>' +
+      subs.map(function (x) { return '<th>' + esc(x.name) + '</th>'; }).join('') + '<th>মোট</th><th>GPA</th><th>গ্রেড</th></tr></thead><tbody>' +
+      list.map(function (s) { var r = res[s.id]; return '<tr><td><b>' + toBn(r.pos) + '</b></td><td>' + esc(toBn(s.roll || '')) + '</td><td class="l">' + esc(s.name_bn) + '</td>' + r.rows.map(function (x) { return '<td' + (x.g === 'F' ? ' class="f"' : '') + '>' + (x.v === '' ? '—' : esc(toBn(x.v))) + '</td>'; }).join('') + '<td><b>' + toBn(r.tot) + '</b></td><td>' + gpaTxt(r.gpa) + '</td><td' + (r.grade === 'F' ? ' class="f"' : '') + '>' + r.grade + '</td></tr>'; }).join('') +
+      '</tbody></table><p style="font-size:10pt;margin-top:3mm">পরীক্ষার্থী: ' + toBn(list.length) + ' জন · পাস: ' + toBn(list.filter(function (s) { return res[s.id].grade !== 'F'; }).length) + ' জন · ফেল: ' + toBn(list.filter(function (s) { return res[s.id].grade === 'F'; }).length) + ' জন</p>';
+    runPrint(css, html, []);
+  }
 
   /* ---------- attendance ---------- */
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -1115,7 +1509,7 @@
       document.querySelectorAll('[data-ac]').forEach(function (b) { b.onclick = function () { S.attClass = b.dataset.ac; draw(); }; });
       var L = list();
       document.getElementById('atttbl').innerHTML = '<div class="att-bulk"><span>' + esc(S.attClass || 'সব শ্রেণি') + ': ' + toBn(L.filter(function (s) { return present[s.id]; }).length) + ' জন উপস্থিত, ' + toBn(L.filter(function (s) { return !present[s.id]; }).length) + ' জন অনুপস্থিত</span>' +
-        (S.attClass ? '<button class="btn sm" id="allp">✔ সবাইকে উপস্থিত</button><button class="btn sm" id="alla">সবাইকে অনুপস্থিত</button>' : '') + '<button class="btn sm" id="abpr">🖨 অনুপস্থিতদের তালিকা</button></div>' +
+        (S.attClass ? '<button class="btn sm" id="allp">✔ সবাইকে উপস্থিত</button><button class="btn sm" id="alla">সবাইকে অনুপস্থিত</button>' : '') + '<button class="btn sm" id="abpr">🖨 অনুপস্থিতদের তালিকা</button><button class="btn sm" id="absms">অনুপস্থিতদের SMS</button></div>' +
         '<table class="reg att-tbl"><thead><tr><th></th><th>আইডি</th><th>নাম</th><th>শ্রেণি</th><th>রোল</th><th>অবস্থা</th><th>সময়</th></tr></thead><tbody>' +
         L.map(function (s) {
           var p = present[s.id];
@@ -1133,6 +1527,7 @@
       if (ap) ap.onclick = function () { many(true); };
       if (aa) aa.onclick = function () { many(false); };
       document.getElementById('abpr').onclick = function () { printAbsent(L.filter(function (s) { return !present[s.id]; })); };
+      document.getElementById('absms').onclick = function () { openSms(L.filter(function (s) { return !present[s.id]; }), S.settings.sms_absent, { 'তারিখ': bnDate(new Date(S.attDay + 'T00:00:00')) }); };
     }
     function printAbsent(L) {
       var css = '@page{size:A4;margin:12mm}body{font-family:SolaimanLipi,"Hind Siliguri",sans-serif}h1{font-size:18pt;text-align:center;margin:0}h2{font-size:13pt;text-align:center;margin:2mm 0 5mm;font-weight:500}table{width:100%;border-collapse:collapse;font-size:11.5pt}th,td{border:.3mm solid #555;padding:1.6mm 2.5mm;text-align:left}th{background:#eee}';
@@ -1245,14 +1640,14 @@
   /* ---------- system: backup, users, log, trash ---------- */
   function fmtSize(b) { return b > 1048576 ? toBn((b / 1048576).toFixed(1)) + ' MB' : toBn(Math.max(1, Math.round(b / 1024))) + ' KB'; }
   function fmtAt(t) { return toBn(String(t || '').slice(0, 16).replace('T', ' ')); }
-  var ACT_BN = { login: 'লগইন', logout: 'লগআউট', add: 'যোগ', edit: 'এডিট', delete: 'ডিলিট', restore: 'ফেরত', photo: 'ছবি', import: 'ইমপোর্ট', settings: 'সেটিংস', cert: 'প্রত্যয়ন', backup: 'ব্যাকআপ', user: 'ইউজার', password: 'পাসওয়ার্ড', purge: 'স্থায়ী মুছা', promote: 'প্রমোশন' };
+  var ACT_BN = { login: 'লগইন', logout: 'লগআউট', add: 'যোগ', edit: 'এডিট', delete: 'ডিলিট', restore: 'ফেরত', photo: 'ছবি', import: 'ইমপোর্ট', settings: 'সেটিংস', cert: 'প্রত্যয়ন', backup: 'ব্যাকআপ', user: 'ইউজার', password: 'পাসওয়ার্ড', purge: 'স্থায়ী মুছা', promote: 'প্রমোশন', sms: 'SMS', fee: 'ফি', marks: 'নম্বর', teacher: 'শিক্ষক' };
   function renderSystem() {
     var m = document.getElementById('main');
     S.sysTab = S.sysTab || 'backup';
-    var tabs = [['backup', '🛡 ব্যাকআপ'], ['users', '👤 ইউজার'], ['promote', '🎓 বছর শেষে প্রমোশন'], ['log', '🕘 কাজের লগ'], ['trash', '🗑 ট্র্যাশ' + (S.trashCount ? ' (' + toBn(S.trashCount) + ')' : '')]];
+    var tabs = [['backup', '🛡 ব্যাকআপ'], ['users', '👤 ইউজার'], ['promote', '🎓 বছর শেষে প্রমোশন'], ['sms', 'SMS'], ['log', '🕘 কাজের লগ'], ['trash', '🗑 ট্র্যাশ' + (S.trashCount ? ' (' + toBn(S.trashCount) + ')' : '')]];
     m.innerHTML = '<div class="stats sys-tabs">' + tabs.map(function (t) { return '<button class="stat' + (S.sysTab === t[0] ? ' on' : '') + '" data-st="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sysb"></div>';
     m.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { S.sysTab = b.dataset.st; renderSystem(); }; });
-    ({ backup: sysBackup, users: sysUsers, promote: sysPromote, log: sysLog, trash: sysTrash })[S.sysTab](document.getElementById('sysb'));
+    ({ backup: sysBackup, users: sysUsers, promote: sysPromote, sms: sysSms, log: sysLog, trash: sysTrash })[S.sysTab](document.getElementById('sysb'));
   }
   function sysBackup(el) {
     el.innerHTML = '<div class="panel"><p class="help">লোড হচ্ছে…</p></div>';

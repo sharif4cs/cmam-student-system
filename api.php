@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/lib/promotion.php';
+require __DIR__ . '/lib/sms.php';
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -23,9 +23,9 @@ if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['u
 }
 // actions an operator (non-admin) may not use
 const ADMIN_ONLY = ['delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
-    'logs', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
+    'logs', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
-    ensure_system_schema(); ensure_attendance_schema(); ensure_alumni_schema();
+    ensure_system_schema(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema();
     if ($a === 'login') {
         $u = user_login(body()['username'] ?? '', body()['password'] ?? '');
         if ($u) out(['ok' => true, 'user' => current_user()]);
@@ -73,6 +73,39 @@ try {
             out($r + ['students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll(), 'settings' => card_settings()]);
         case 'alumni_list':
             out(['items' => alumni_list()]);
+
+        case 'marks_get':
+            out(['marks' => marks_get($_GET['exam'] ?? '', $_GET['session'] ?? '', $_GET['class'] ?? '')]);
+        case 'marks_save':
+            out(['saved' => marks_save(body()['exam'] ?? '', body()['session'] ?? '', (array)(body()['rows'] ?? []))]);
+
+        case 'fee_student':
+            out(['items' => fee_student($_GET['id'] ?? 0)]);
+        case 'fee_pay':
+            $no = fee_pay(body()); out(['receipt_no' => $no, 'items' => fee_receipt($no)]);
+        case 'fee_receipt':
+            out(['items' => fee_receipt($_GET['no'] ?? 0)]);
+        case 'fee_void':
+            fee_void(body()['no'] ?? 0); out(['ok' => true]);
+        case 'fee_list':
+            out(['items' => fee_list($_GET['from'] ?? date('Y-m-d'), $_GET['to'] ?? date('Y-m-d'))]);
+        case 'fee_paid_month':
+            out(['ids' => fee_paid_month($_GET['month'] ?? date('Y-m'))]);
+
+        case 'teacher_list':
+            out(['items' => teacher_list()]);
+        case 'teacher_save':
+            $id = teacher_save(body()); out(['item' => teacher_get($id)]);
+        case 'teacher_delete':
+            teacher_delete((int)(body()['id'] ?? 0)); out(['ok' => true]);
+        case 'teacher_photo':
+            if (empty($_FILES['file'])) out(['error' => 'ছবি দিন'], 400);
+            out(['item' => teacher_photo((int)($_POST['id'] ?? 0), $_FILES['file']['tmp_name'])]);
+
+        case 'sms_send':
+            out(sms_send_many((array)(body()['items'] ?? [])));
+        case 'sms_log':
+            out(['items' => sms_log_list($_GET['limit'] ?? 300)]);
 
         case 'users_list':
             out(['users' => users_list()]);

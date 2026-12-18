@@ -280,3 +280,32 @@ body.is-operator .admin-only,body.is-operator #pdel,body.is-operator [data-x=del
 .ex-list{max-height:52vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}.ex-list small{color:var(--mut)}
 .pl-list{margin:6px 0 12px;padding-left:20px;line-height:1.9}.pex{color:var(--amber);font-size:13px}
 .opt-row input[type=month],.opt-row select{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--surf)}
+/* results */
+.res-pick{align-items:center;gap:14px}.res-pick label{display:flex;align-items:center;gap:8px;margin:0;font-weight:600}
+.res-wrap{overflow:auto;max-height:68vh;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+.res-tbl{font-size:13.5px}.res-tbl th{position:sticky;top:0;z-index:1}.res-tbl th.sb{max-width:84px;font-size:12px;line-height:1.25;white-space:normal;vertical-align:bottom}.res-tbl th small{display:block;color:var(--mut);font-weight:400}
+.res-tbl .nm{position:sticky;left:0;background:#fff;white-space:nowrap;z-index:0}.res-tbl thead .nm{background:#f6f8f6;z-index:2}
+.res-tbl td{padding:4px 6px;text-align:center}.res-tbl td.nm{text-align:left}
+.mk{width:56px;padding:6px 4px;text-align:center;border:1.5px solid var(--line);border-radius:8px;font:inherit;font-size:14px}.mk:focus{border-color:var(--leaf);outline:2px solid rgba(31,122,77,.18)}
+.mk.low{color:var(--red);background:#fff6f5}.mk.bad{border-color:var(--red);background:#ffe9e7}
+.res-tbl .gr{font-weight:700;color:var(--leaf)}.res-tbl .gr.f{color:var(--red)}
+/* fees */
+.fee-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}.fee-grid .panel{margin:0}
+.fsug{display:flex;flex-direction:column;gap:4px;margin-top:6px}.fsug button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:6px 10px;cursor:pointer;font:inherit}
+.fsug button:hover{border-color:var(--leaf)}.fsug img,.fsug .ph{width:30px;height:38px;object-fit:cover;border-radius:6px;background:#e6ece8}.fsug small{color:var(--mut);margin-left:auto;font-size:12.5px}
+.fee-stu{display:flex;gap:12px;align-items:center;margin-top:14px;padding:10px;border-radius:12px;background:#f3f7f4}.fee-stu img{width:52px;height:66px;object-fit:cover;border-radius:8px}.fee-stu b{display:block;font-size:18px;color:var(--ink)}.fee-stu span{font-size:13.5px;color:var(--mut)}
+.mgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0 4px}
+.mcell{border:1.5px solid var(--line);border-radius:10px;padding:7px 4px;background:var(--surf);cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center}
+.mcell b{font-size:13px}.mcell small{font-size:11.5px;color:var(--mut)}
+.mcell.paid{background:#e6f3ec;border-color:#b5dcc5;cursor:default}.mcell.paid small{color:var(--leaf)}
+.mcell.due small{color:var(--red)}.mcell.fut{opacity:.75}
+.mcell.sel{border-color:var(--brass);background:#fff6e0;box-shadow:inset 0 0 0 1px var(--brass)}
+.orow{display:flex;gap:8px;margin-bottom:6px}.orow select,.orow input{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit}.orow input{width:120px}
+.fee-pay{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.fee-pay label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);margin:0}.fee-pay input{padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit}
+.ftot{font-size:13px;color:var(--mut)}.ftot b{display:block;font-size:22px;color:var(--ink)}
+.fsum{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.fsum div{border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:var(--surf)}.fsum span{display:block;font-size:12.5px;color:var(--mut)}.fsum b{font-size:17px}.fsum .all{background:#e6f3ec;border-color:#b5dcc5}
+tr.void td{color:#aaa;text-decoration:line-through}
+.opt-row input[type=date]{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--surf)}
+@media (max-width:1000px){.fee-grid{grid-template-columns:1fr}.mgrid{grid-template-columns:repeat(4,1fr)}}
+.sms-prev{background:#f3f7f4;border-radius:12px;padding:10px 14px;margin:6px 0 4px;font-size:14px}.sms-prev .help{margin:4px 0 0}

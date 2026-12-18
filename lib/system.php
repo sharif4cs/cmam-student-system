@@ -4,7 +4,7 @@ require_once __DIR__ . '/students.php';
 
 const ROOT_DIR = __DIR__ . '/..';
 const BACKUP_DIR = ROOT_DIR . '/data/backups';
-const BACKUP_TABLES = ['students', 'settings', 'certificates', 'users', 'logs', 'trash', 'attendance', 'alumni'];
+const BACKUP_TABLES = ['students', 'settings', 'certificates', 'users', 'logs', 'trash', 'attendance', 'alumni', 'marks', 'payments', 'teachers'];
 
 function ensure_system_schema() {
     static $done = false;
@@ -146,6 +146,15 @@ function trash_restore($tid) {
     $t = $st->fetch();
     if (!$t) throw new RuntimeException('ট্র্যাশে পাওয়া যায়নি');
     $s = json_decode($t['data'], true);
+    if ($t['kind'] === 'teacher') {
+        $row = array_intersect_key($s, array_flip(table_columns('teachers')));
+        $ex = db()->prepare('SELECT COUNT(*) FROM teachers WHERE id=?'); $ex->execute([$row['id'] ?? 0]);
+        if ($ex->fetchColumn()) unset($row['id']);
+        insert_row('teachers', $row);
+        db()->prepare('DELETE FROM trash WHERE id=?')->execute([$tid]);
+        log_action('restore', $t['label'], 'শিক্ষক ট্র্যাশ থেকে ফেরত');
+        return;
+    }
     $cols = table_columns('students');
     $s = array_intersect_key($s, array_flip($cols));
     $exists = db()->prepare('SELECT COUNT(*) FROM students WHERE id=?'); $exists->execute([$s['id']]);

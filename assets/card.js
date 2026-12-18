@@ -245,7 +245,7 @@
     s += '<text x="270" y="249" text-anchor="middle" font-family="' + F.body + '" font-weight="500" font-size="19.5" fill="#55625a" data-fit="268">' + esc(cfg.address) + '</text>';
     s += '<rect x="150" y="261" width="240" height="32" rx="16" fill="url(#cm-greenR)" stroke="url(#cm-gold)" stroke-width="1.8"/>';
     s += diamond(138, 277, 3.5) + diamond(402, 277, 3.5);
-    s += '<text x="270" y="284" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="20" fill="#fff" letter-spacing=".5">' + esc(cfg.card_title || 'শিক্ষার্থী পরিচয়পত্র') + '</text>';
+    s += '<text x="270" y="284" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="20" fill="#fff" letter-spacing=".5">' + esc(d.title || cfg.card_title || 'শিক্ষার্থী পরিচয়পত্র') + '</text>';
     // square photo, gold frame with corner brackets
     var px = 184, py = 316, pw = 172;
     s += '<rect x="' + (px - 7) + '" y="' + (py - 7) + '" width="' + (pw + 14) + '" height="' + (pw + 14) + '" rx="17" fill="url(#cm-goldS)" filter="url(#cm-shadow)"/>';
@@ -277,7 +277,7 @@
     s += '<text x="270" y="549" text-anchor="middle" font-family="' + F.body + '" font-weight="700" font-size="39" fill="' + EM + '" data-fit="450">' + esc(d.name) + '</text>';
     s += '<rect x="120" y="563.2" width="300" height="1.6" fill="url(#cm-goldH)"/>' + diamond(270, 564, 4.5);
     // details, left to right
-    var rows = [['user', 'পিতার নাম', d.father], ['id', 'স্টুডেন্ট আইডি', d.id], ['book', 'শ্রেণি', d.cls], ['phone', 'মোবাইল', d.mobile]];
+    var rows = d.rows || [['user', 'পিতার নাম', d.father], ['id', 'স্টুডেন্ট আইডি', d.id], ['book', 'শ্রেণি', d.cls], ['phone', 'মোবাইল', d.mobile]];
     rows.forEach(function (r2, i) {
       var y = RY + i * RS, v = r2[2] == null ? '' : String(r2[2]);
       var latin = /^[\x00-\x7F\u2013\u2014 ]*$/.test(v);

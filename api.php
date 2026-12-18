@@ -1,5 +1,7 @@
 <?php
 require __DIR__ . '/lib/dups.php';
+require __DIR__ . '/lib/dashboard.php';
+require __DIR__ . '/lib/admit.php';
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
 session_name('CMAMSESS');
@@ -48,7 +50,17 @@ try {
     if (empty($_SESSION['uid'])) out(['error' => 'login'], 401);
     if (in_array($a, ADMIN_ONLY, true) && !is_admin()) out(['error' => 'এই কাজটি শুধু অ্যাডমিন করতে পারেন'], 403);
 
+    try { dash_migrate(); } catch (Throwable $e) { }
     switch ($a) {
+        case 'exam_cfg':
+            out(exam_cfg());
+        case 'routine_save':
+            $b = body(); out(routine_save($b['exam'] ?? '', $b['classes'] ?? [], $b['rows'] ?? []));
+        case 'exam_cfg_save':
+            if (!is_admin()) out(['error' => 'এই কাজটি শুধু অ্যাডমিন করতে পারেন'], 403);
+            out(exam_cfg_save(body()));
+        case 'dash':
+            out(dash_stats());
         case 'logout':
             log_action('logout', '', 'লগআউট');
             session_destroy(); out(['ok' => true]);
@@ -167,7 +179,8 @@ try {
             $pdo->beginTransaction();
             $seq = cert_last_seq() + 1;
             $num = str_pad((string)$seq, 3, '0', STR_PAD_LEFT);
-            $memo = str_replace('{n}', ($in['lang'] ?? '') === 'en' ? $num : bn_digits($num), (string)($in['memo_tpl'] ?? ''));
+            $tpl = (string)($in['memo_tpl'] ?? '');
+            $memo = str_replace('{n}', (($in['lang'] ?? '') === 'en' || !preg_match('/[^\x00-\x7F]/', $tpl)) ? $num : bn_digits($num), $tpl);
             $pdo->prepare('INSERT INTO certificates (seq, memo, kind, student_db_id, student_id, name_bn, class, issued_at, body) VALUES (?,?,?,?,?,?,?,?,?)')
                 ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '']);
             $cid = (int)$pdo->lastInsertId();

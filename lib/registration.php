@@ -23,10 +23,19 @@ function ensure_reg_schema() {
 
 /* one time: give every student without an address the madrasa's default post office / upazila / district */
 function apply_address_defaults() {
-    if (!setting_get('en_name_v1')) {   // official English name (person 2026-12-18)
-        setting_set('pad_name_en', 'CHOWMUHANI MAHMUDIA ALIM MADRASHA');
-        setting_set('name1_en', 'Chowmuhani Mahmudia'); setting_set('name2_en', 'Alim Madrasha');
-        setting_set('en_name_v1', date('Y-m-d H:i:s'));
+    if (!setting_get('en_name_v2')) {   // official English name (person 2026-12-18), stored in the card settings
+        $c = setting_get('card', []) ?: [];
+        $c['pad_name_en'] = 'CHOWMUHANI MAHMUDIA ALIM MADRASHA';
+        $c['name1_en'] = 'Chowmuhani Mahmudia'; $c['name2_en'] = 'Alim Madrasha';
+        setting_set('card', $c);
+        setting_set('en_name_v2', date('Y-m-d H:i:s'));
+    }
+    if (!setting_get('qr_text_v1')) {   // back QR = plain text like an NID QR (person 2026-12-18)
+        $c = setting_get('card', []) ?: [];
+        $c['qr_text'] = "চৌমুহনী মাহমুদিয়া আলিম মাদ্রাসা\nআহাম্মদপুর, চরফ্যাশন, ভোলা\nকার্ডটি হারানো অবস্থায় পাওয়া গেলে\nনিচের ঠিকানায় যোগাযোগ করুন\nমোবাইলঃ +8801309101380\nই-মেইলঃ mad101380@gmail.com\nওয়েবসাইটঃ www.cmam.edu.bd";
+        $c['qr'] = '';   // a QR picture would override the text
+        setting_set('card', $c);
+        setting_set('qr_text_v1', date('Y-m-d H:i:s'));
     }
     if (setting_get('addr_defaults_v1')) return;
     $c = card_settings();

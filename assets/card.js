@@ -518,8 +518,8 @@
       if (i < 2) s += '<rect x="138" y="' + (y + 13) + '" width="300" height=".8" fill="#e8dfc8"/>';
     });
     // QR (left) + signature (right)
-    s += '<rect x="54" y="470" width="184" height="184" rx="14" fill="#fff" stroke="url(#cm-goldS)" stroke-width="3" filter="url(#cm-shadow)"/>';
-    if (cfg.qr) s += '<image href="' + cfg.qr + '" x="62" y="478" width="168" height="168" preserveAspectRatio="xMidYMid meet"/>';
+    s += '<rect x="62" y="478" width="168" height="168" rx="14" fill="#fff" stroke="url(#cm-goldS)" stroke-width="3" filter="url(#cm-shadow)"/>';
+    if (cfg.qr) s += '<image href="' + cfg.qr + '" x="72" y="488" width="148" height="148" preserveAspectRatio="xMidYMid meet"/>';
     if (cfg.signature) s += '<image href="' + cfg.signature + '" x="264" y="526" width="196" height="58" preserveAspectRatio="xMidYMid meet"/>';
     else s += '<g transform="translate(361,552) scale(.8) translate(-292,-686)">' + signaturePlaceholder() + '</g>';
     s += '<rect x="284" y="586" width="154" height="1.4" fill="#8a7a55"/>';

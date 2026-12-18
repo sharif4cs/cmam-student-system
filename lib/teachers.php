@@ -2,7 +2,7 @@
 /* Teachers & staff. */
 require_once __DIR__ . '/fees.php';
 
-const TEACHER_FIELDS = ['staff_id', 'name_bn', 'name_en', 'designation', 'subject', 'mobile', 'email', 'blood_group', 'joining_date', 'nid', 'address', 'photo', 'photo_pos', 'sort_order', 'active', 'dob', 'mpo_index', 'staff_type'];
+const TEACHER_FIELDS = ['staff_id', 'name_bn', 'name_en', 'designation', 'subject', 'mobile', 'email', 'blood_group', 'joining_date', 'nid', 'address', 'photo', 'photo_pos', 'sort_order', 'active', 'dob', 'mpo_index', 'staff_type', 'designation_en', 'subject_en'];
 function ensure_teacher_schema() {
     static $done = false;
     if ($done) return; $done = true;
@@ -23,7 +23,7 @@ function teacher_batches() {
         $j = json_decode(file_get_contents($f), true);
         $idx = array_filter(array_column($j['records'] ?? [], 'mpo_index'));
         $done = 0;
-        foreach ($idx as $i) { $c = db()->prepare('SELECT COUNT(*) FROM teachers WHERE mpo_index=?'); $c->execute([$i]); $done += (int)$c->fetchColumn() > 0 ? 1 : 0; }
+        foreach ($idx as $i) { $c = db()->prepare("SELECT COUNT(*) FROM teachers WHERE mpo_index=? AND COALESCE(name_en,'')<>'' AND COALESCE(designation_en,'')<>''"); $c->execute([$i]); $done += (int)$c->fetchColumn() > 0 ? 1 : 0; }
         $out[] = ['file' => basename($f), 'title' => $j['title'] ?? basename($f), 'count' => count($j['records'] ?? []), 'loaded' => $done];
     }
     return $out;
@@ -34,7 +34,17 @@ function teacher_load($file) {
     $j = json_decode(file_get_contents($path), true);
     $n = 0;
     foreach ($j['records'] ?? [] as $r) {
-        if (!empty($r['mpo_index'])) { $c = db()->prepare('SELECT COUNT(*) FROM teachers WHERE mpo_index=?'); $c->execute([$r['mpo_index']]); if ($c->fetchColumn()) continue; }
+        if (!empty($r['mpo_index'])) {
+            $c = db()->prepare('SELECT * FROM teachers WHERE mpo_index=?'); $c->execute([$r['mpo_index']]);
+            $old = $c->fetch();
+            if ($old) {
+                // already in the list: only fill English fields that are still empty
+                foreach (['name_en', 'designation_en', 'subject_en'] as $k) {
+                    if (trim((string)($old[$k] ?? '')) === '' && !empty($r[$k])) db()->prepare("UPDATE teachers SET $k=? WHERE id=?")->execute([$r[$k], $old['id']]);
+                }
+                continue;
+            }
+        }
         teacher_save($r); $n++;
     }
     log_action('teacher_load', basename($file), $n . ' জন শিক্ষক-কর্মচারী যোগ');

@@ -83,16 +83,16 @@ function setting_set($k, $v) {
 function default_card_settings() {
     return [
         'card_title' => 'শিক্ষার্থী পরিচয়পত্র',
-        'pad_name_en' => 'CHOUMUHONI MAHMUDIA ALIM MADRASAH',
+        'pad_name_en' => 'CHOWMUHANI MAHMUDIA ALIM MADRASHA',
         'pad_estd' => 'স্থাপিতঃ ১৯৭৫খ্রি.',
         'pad_address' => 'পোঃ নুরাবাদ, উপজেলা: চরফ্যাশন, জেলা: ভোলা  EIIN N-101380  মাদরাসা কোড-১৬৯১২',
         'pad_contact' => 'E-mail: mad101380@gmail.com, Mobile: 01309101380',
         'pad_sign_place' => 'চরফ্যাশন, ভোলা',
-        'cert_body' => 'এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র প্রতিষ্ঠানের {শ্রেণি} শ্রেণীর একজন নিয়মিত শিক্ষার্থী। {তার} রোল নং- {রোল}, {তার} আচার-আচরণ ও নৈতিক চরিত্র প্রশংসনীয়। {তার} আবেদনের প্রেক্ষিতে প্রয়োজনীয় কাজে ব্যবহারের জন্য এই প্রত্যয়ন প্রদান করা হলো।',
+        'cert_body' => 'এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র প্রতিষ্ঠানের {শ্রেণি} শ্রেণীর একজন নিয়মিত শিক্ষার্থী। {তার} রেজিস্ট্রেশন নং- {রেজি}, {তার} আচার-আচরণ ও নৈতিক চরিত্র প্রশংসনীয়। {তার} আবেদনের প্রেক্ষিতে প্রয়োজনীয় কাজে ব্যবহারের জন্য এই প্রত্যয়ন প্রদান করা হলো।',
         'cert_wish' => 'আমি {তার} উজ্জ্বল ভবিষ্যৎ ও সর্বাঙ্গীণ সাফল্য কামনা করি।',
         'cert_memo_tpl' => 'চৌ/{বছর}/{শ্রেণি}/{n}',
-        'test_body' => 'এই মর্মে প্রশংসাপত্র প্রদান করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র মাদ্রাসায় {শিক্ষাবর্ষ} শিক্ষাবর্ষে {শ্রেণি} শ্রেণীর একজন নিয়মিত {ছাত্রছাত্রী} ছিল। {তার} রোল নং- {রোল}, জন্ম তারিখ: {জন্মতারিখ}। অত্র প্রতিষ্ঠানে অধ্যয়নকালে {সে} রাষ্ট্র বা সমাজবিরোধী কোনো কার্যকলাপে লিপ্ত ছিল বলে আমার জানা নেই। {তার} স্বভাব-চরিত্র ও আচার-আচরণ অত্যন্ত ভালো।',
-        'tc_body' => 'এই মর্মে ছাড়পত্র প্রদান করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র মাদ্রাসার {শ্রেণি} শ্রেণীর একজন নিয়মিত {ছাত্রছাত্রী} ছিল। {তার} রোল নং- {রোল}, জন্ম তারিখ: {জন্মতারিখ}। {তার} অভিভাবকের আবেদনের প্রেক্ষিতে এবং মাদ্রাসার যাবতীয় পাওনা পরিশোধ সাপেক্ষে {তাকে} এই ছাড়পত্র প্রদান করা হলো। মাদ্রাসা ত্যাগের কারণ: ....................................।',
+        'test_body' => 'এই মর্মে প্রশংসাপত্র প্রদান করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র মাদ্রাসায় {শিক্ষাবর্ষ} শিক্ষাবর্ষে {শ্রেণি} শ্রেণীর একজন নিয়মিত {ছাত্রছাত্রী} ছিল। {তার} রেজিস্ট্রেশন নং- {রেজি}, জন্ম তারিখ: {জন্মতারিখ}। অত্র প্রতিষ্ঠানে অধ্যয়নকালে {সে} রাষ্ট্র বা সমাজবিরোধী কোনো কার্যকলাপে লিপ্ত ছিল বলে আমার জানা নেই। {তার} স্বভাব-চরিত্র ও আচার-আচরণ অত্যন্ত ভালো।',
+        'tc_body' => 'এই মর্মে ছাড়পত্র প্রদান করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র মাদ্রাসার {শ্রেণি} শ্রেণীর একজন নিয়মিত {ছাত্রছাত্রী} ছিল। {তার} রেজিস্ট্রেশন নং- {রেজি}, জন্ম তারিখ: {জন্মতারিখ}। {তার} অভিভাবকের আবেদনের প্রেক্ষিতে এবং মাদ্রাসার যাবতীয় পাওনা পরিশোধ সাপেক্ষে {তাকে} এই ছাড়পত্র প্রদান করা হলো। মাদ্রাসা ত্যাগের কারণ: ....................................।',
         'card_theme' => 'final',
         'name1' => 'চৌমুহনী মাহমুদিয়া',
         'name2' => 'আলিম মাদ্রাসা',
@@ -127,13 +127,17 @@ function default_card_settings() {
         'def_post_office_en' => 'Nurabad - 8340', 'def_upazila_en' => 'Charfashion', 'def_district_en' => 'Bhola',
         // language of student info on the ID card and of certificates: bn | en
         'card_lang' => 'bn', 'cert_lang' => 'bn',
+        // English text for staff (teacher/employee) cards, which are printed fully in English
+        'name1_en' => 'Chowmuhani Mahmudia', 'name2_en' => 'Alim Madrasha', 'address_en' => 'Ahammadpur, Charfashion, Bhola',
+        'slogan_en' => 'Seeking knowledge is our goal', 'notice1_en' => 'If this card is found,', 'notice2_en' => 'please contact the address below',
+        'quote1_en' => '“Whoever follows a path in search of knowledge,', 'quote2_en' => 'Allah makes easy for him a path to Paradise”', 'quote_src_en' => 'Sahih Muslim',
         'name_dict' => '',
         'principal_en' => 'Principal', 'pad_sign_place_en' => 'Charfashion, Bhola',
         'cert_memo_tpl_en' => 'CMAM/{year}/{class}/{n}',
-        'cert_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, is a regular student of Class {class} of this institution. {His} roll number is {roll}. {His} character and conduct are commendable. This certificate is issued at {his} request for necessary use.',
+        'cert_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, is a regular student of Class {class} of this institution. {His} registration number is {reg}. {His} character and conduct are commendable. This certificate is issued at {his} request for necessary use.',
         'cert_wish_en' => 'I wish {him} every success in life.',
-        'test_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, was a regular student of Class {class} of this madrasah in the session {session}. {His} roll number was {roll} and {his} date of birth is {dob}. To the best of my knowledge, {he} did not take part in any activity against the state or society. {His} character and conduct are very good.',
-        'tc_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, was a regular student of Class {class} of this madrasah. {His} roll number was {roll} and {his} date of birth is {dob}. On the application of {his} guardian and on clearance of all dues, this Transfer Certificate is issued to {him}. Reason for leaving: ....................................',
+        'test_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, was a regular student of Class {class} of this madrasah in the session {session}. {His} registration number is {reg} and {his} date of birth is {dob}. To the best of my knowledge, {he} did not take part in any activity against the state or society. {His} character and conduct are very good.',
+        'tc_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, was a regular student of Class {class} of this madrasah. {His} registration number is {reg} and {his} date of birth is {dob}. On the application of {his} guardian and on clearance of all dues, this Transfer Certificate is issued to {him}. Reason for leaving: ....................................',
     ];
 }
 

@@ -69,6 +69,7 @@
   }
   function cardCfg() {
     var c = Object.assign({}, S.settings);
+    c.card_theme = 'final';
     if (!c.qr) {
       var txt = qrPayload(c);
       if (qrCache.text !== txt) {
@@ -727,9 +728,6 @@
           '<input type="file" accept="image/*" data-asset="' + a[0] + '" style="display:none"><button class="btn sm" data-up="' + a[0] + '">⬆ আপলোড</button> ' +
           (st[a[0]] ? '<button class="btn sm red" data-rm="' + a[0] + '">সরান</button>' : '') + '</div></div>';
       }).join('') + '</div>' +
-      '<div class="panel"><h3>কার্ডের ডিজাইন</h3><div class="opt-row">' +
-      [['final', 'ফাইনাল (ক্লাসিক ফ্রন্ট + স্বাক্ষরসহ ব্যাক)'], ['classic', 'ক্লাসিক (মেহরাব খিলান, সাদা)'], ['royal', 'রয়্যাল (গম্বুজ ছবি, সবুজ হেডার)']].map(function (t) { return '<label><input type="radio" name="card_theme" value="' + t[0] + '"' + ((st.card_theme || 'final') === t[0] ? ' checked' : '') + '> ' + t[1] + '</label>'; }).join('') +
-      '</div></div>' +
       '<div class="panel"><h3>বাংলা ফন্ট</h3><p class="help">কম্পিউটারে SolaimanLipi বা Nikosh ইনস্টল থাকলে নিজে থেকেই কাজ করবে। অন্য কম্পিউটার বা হোস্টিংয়েও একই রকম দেখাতে ফন্টের .ttf ফাইল একবার আপলোড করে দিন।</p>' +
       '<div class="form"><label>কার্ডের সাধারণ লেখা<select name="font_body" class="fsel">' + FONT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (st.font_body === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label>প্রতিষ্ঠানের নাম (শিরোনাম)<select name="font_title" class="fsel">' + FONT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (st.font_title === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
@@ -778,7 +776,6 @@
       if (!confirm(c + ' শ্রেণির সবার ক্রমিক ও আইডি 001 থেকে নতুন করে সাজানো হবে। নিশ্চিত?')) return;
       api('renumber', { 'class': c }).then(function (j) { toast(j.count + ' জনের আইডি নতুন করে সাজানো হয়েছে'); return api('bootstrap'); }).then(function (j) { S.students = j.students; });
     };
-    m.querySelectorAll('[name=card_theme]').forEach(function (el) { el.onchange = function () { S.settings.card_theme = el.value; pv(); save({ card_theme: el.value }, 'ডিজাইন বদলানো হয়েছে ✔'); }; });
     m.querySelectorAll('.fsel').forEach(function (el) { el.onchange = function () { S.settings[el.name] = el.value; applyFonts(); document.fonts.ready.then(pv); }; });
     document.getElementById('sfont').onclick = function () { save({ font_body: S.settings.font_body, font_title: S.settings.font_title }); };
     document.getElementById('spvc').onclick = function () {

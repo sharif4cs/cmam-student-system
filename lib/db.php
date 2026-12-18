@@ -67,6 +67,8 @@ function setting_set($k, $v) {
 
 function default_card_settings() {
     return [
+        'card_title' => 'শিক্ষার্থী পরিচয়পত্র',
+        'card_theme' => 'final',
         'name1' => 'চৌমুহনী মাহমুদিয়া',
         'name2' => 'আলিম মাদ্রাসা',
         'address' => 'আহাম্মদপুর, চরফ্যাশন, ভোলা',
@@ -79,18 +81,21 @@ function default_card_settings() {
         'notice1' => 'হারিয়ে গেলে মাদ্রাসায়',
         'notice2' => 'জমা দেওয়ার জন্য অনুরোধ করা হলো',
         'principal' => 'অধ্যক্ষ',
-        'qr_text' => 'https://www.cmam.edu.bd',
-        'logo' => '', 'qr' => '', 'signature' => '',
+        'qr_text' => '',
+        'logo' => '', 'qr' => '', 'signature' => 'uploads/assets/signature_principal.png',
         'default_session' => '2027 – 2028',
         'show_section' => true,
         'classes' => "১ম=1\n২য়=2\n৩য়=3\n৪র্থ=4\n৫ম=5\n৬ষ্ঠ=6\n৭ম=7\n৮ম=8\n৯ম=9\n১০ম=10\nআলিম ১ম বর্ষ=11\nআলিম ২য় বর্ষ=12\nহিফজুল কুরআন=0",
-        'font_body' => 'SolaimanLipi', 'font_title' => 'SolaimanLipi', 'font_SolaimanLipi' => '', 'font_Nikosh' => '',
+        'font_body' => 'SolaimanLipi', 'font_title' => 'Baloo Da 2', 'font_SolaimanLipi' => '', 'font_Nikosh' => '',
         'pvc_offset_x' => 0, 'pvc_offset_y' => 0, 'pvc_scale' => 100,
     ];
 }
 
 function card_settings() {
-    return array_merge(default_card_settings(), setting_get('card', []) ?: []);
+    $d = default_card_settings();
+    $m = array_merge($d, setting_get('card', []) ?: []);
+    foreach (['signature'] as $k) if (empty($m[$k])) $m[$k] = $d[$k];
+    return $m;
 }
 
 function class_codes() {

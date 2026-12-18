@@ -6,7 +6,7 @@
   document.body.insertAdjacentHTML('afterbegin', CMCard.sharedDefs());
 
   /* ---------- fonts ---------- */
-  var FONT_OPTS = [['SolaimanLipi', 'SolaimanLipi'], ['Nikosh', 'Nikosh'], ['Hind Siliguri', 'Hind Siliguri'], ['Noto Serif Bengali', 'Noto Serif Bengali (মোটা ক্যালিগ্রাফিক)']];
+  var FONT_OPTS = [['SolaimanLipi', 'SolaimanLipi'], ['Nikosh', 'Nikosh'], ['Hind Siliguri', 'Hind Siliguri'], ['Noto Serif Bengali', 'Noto Serif Bengali (মোটা ক্যালিগ্রাফিক)'], ['Baloo Da 2', 'Baloo Da 2 (গোলাকার মোটা)']];
   function applyFonts() {
     var st = S.settings, css = '';
     ['SolaimanLipi', 'Nikosh'].forEach(function (n) {
@@ -55,16 +55,27 @@
   function cardData(s) {
     var cls = s['class'] || '';
     if (S.settings.show_section && s.section) cls += ' (' + s.section + ')';
-    return { name: s.name_bn || s.name_en || '', id: s.student_id || '', cls: cls, roll: padRoll(s.roll), session: s.session || S.settings.default_session, mobile: toEn(s.mobile), photo: photoUrl(s) };
+    return { name: s.name_bn || s.name_en || '', father: s.father || '', id: s.student_id || '', cls: cls, roll: padRoll(s.roll), session: s.session || S.settings.default_session, mobile: toEn(s.mobile), photo: photoUrl(s) };
   }
   var qrCache = { text: null, url: '' };
+  /* QR on the back: a contact card (vCard) with madrasa name, address, phone, email, web,
+     unless a custom text/link is set in Settings or a QR image is uploaded */
+  function qrPayload(c) {
+    var t = (c.qr_text || '').trim(), w = (c.web || '').trim();
+    if (t && !/^auto$/i.test(t) && t.replace(/^https?:\/\//, '').replace(/\/$/, '') !== w.replace(/^https?:\/\//, '')) return t;
+    var e = function (v) { return String(v || '').replace(/([,;\\])/g, '\\$1'); };
+    var name = (c.name1 + ' ' + c.name2).trim();
+    return ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + e(name), 'ADR;TYPE=WORK:;;' + e(c.address) + ';;;;', 'TEL;TYPE=WORK:' + toEn(c.phone || ''), 'EMAIL:' + (c.email || ''), 'URL:' + (w && !/^https?:/.test(w) ? 'https://' + w : w), 'END:VCARD'].join('\n');
+  }
   function cardCfg() {
     var c = Object.assign({}, S.settings);
-    if (!c.qr && c.qr_text) {
-      if (qrCache.text !== c.qr_text) {
-        var q = qrcode(0, 'M'); q.addData(c.qr_text); q.make();
+    if (!c.qr) {
+      var txt = qrPayload(c);
+      if (qrCache.text !== txt) {
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        var q = qrcode(0, 'L'); q.addData(txt, 'Byte'); q.make();
         var svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-        qrCache = { text: c.qr_text, url: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) };
+        qrCache = { text: txt, url: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) };
       }
       c.qr = qrCache.url;
     }
@@ -153,7 +164,7 @@
       Object.keys(byClass).sort(function (a, b) { return classOrder(a) - classOrder(b); }).map(function (c) {
         return '<div class="stat" data-cl="' + esc(c === '—' ? '' : c) + '"><b>' + byClass[c] + '</b><span>' + esc(c) + '</span></div>';
       }).join('') + '</div>' +
-      '<div class="bar"><input type="search" id="q" placeholder="🔍 নাম, রোল, আইডি, মোবাইল বা পিতার নাম দিয়ে খুঁজুন" value="' + esc(S.q) + '">' +
+      '<div class="bar"><input type="search" id="q" placeholder="🔍 নাম, রোল, আইডি, মোবাইল দিয়ে খুঁজুন, বা কার্ডের বারকোড স্ক্যান করুন" value="' + esc(S.q) + '">' +
       '<select id="fc"><option value="">সব শ্রেণি</option>' + classes.map(function (c) { return '<option' + (S.fClass === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<select id="fs"><option value="">সব শাখা</option>' + sections.map(function (c) { return '<option' + (S.fSection === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<select id="ft"><option value="">সব অবস্থা</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="ok">সম্পূর্ণ তথ্য</option></select>' +
@@ -165,7 +176,8 @@
       '<div id="tbl"></div>';
     document.getElementById('ft').value = S.fStatus;
     var q = document.getElementById('q');
-    q.oninput = function () { S.q = q.value; drawTable(); };
+    q.oninput = function () { S.q = q.value; drawTable(); scanCheck(q, false); };
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') scanCheck(q, true); });
     document.getElementById('fc').onchange = function (e) { S.fClass = e.target.value; drawTable(); };
     document.getElementById('fs').onchange = function (e) { S.fSection = e.target.value; drawTable(); };
     document.getElementById('ft').onchange = function (e) { S.fStatus = e.target.value; drawTable(); };
@@ -241,6 +253,30 @@
     document.body.appendChild(bg);
     bg.addEventListener('mousedown', function (e) { if (e.target === bg) bg.remove(); });
     return bg;
+  }
+
+  /* barcode scanner: the card barcode holds the student ID; a scan into the search box opens the student's info */
+  var lastScan = '';
+  function scanCheck(q, enter) {
+    var v = toEn(q.value).trim();
+    if (!/^\d{6,7}$/.test(v)) { lastScan = ''; return; }
+    var s = S.students.find(function (x) { return toEn(x.student_id || '') === v; });
+    if (!s || (!enter && lastScan === v)) return;
+    lastScan = v; openScan(s);
+    if (enter) { q.value = ''; S.q = ''; drawTable(); }
+  }
+  function openScan(s) {
+    document.querySelectorAll('.modal-bg.scan').forEach(function (m) { m.remove(); });
+    var row = function (k, v) { return '<tr><th style="text-align:left;padding:6px 14px 6px 0;color:#6b5d3c;font-weight:500">' + k + '</th><td style="padding:6px 0;font-weight:700">' + esc(v || '—') + '</td></tr>'; };
+    var ph = photoUrl(s);
+    var bg = modal('<div style="text-align:center;border-bottom:2px solid #c99a32;padding-bottom:10px;margin-bottom:14px"><div style="font-size:22px;font-weight:800;color:#0b4f2b">' + esc(S.settings.name1 + ' ' + S.settings.name2) + '</div><div style="color:#55625a">' + esc(S.settings.address) + '</div></div>' +
+      '<div style="display:flex;gap:18px;align-items:flex-start">' + (ph ? '<img src="' + ph + '" style="width:120px;border-radius:10px;border:3px solid #c99a32">' : '') +
+      '<table style="font-size:18px">' + row('নাম', s.name_bn || s.name_en) + row('স্টুডেন্ট আইডি', s.student_id) + row('শ্রেণি', (s['class'] || '') + (s.section ? ' (' + s.section + ')' : '')) + row('রোল', s.roll) + row('পিতার নাম', s.father) + row('মোবাইল', toEn(s.mobile)) + '</table></div>' +
+      '<div class="foot"><button class="btn" data-x="card">🪪 কার্ড দেখুন</button><button class="btn" data-x="edit">✏️ এডিট</button><button class="btn gold" data-x="close">বন্ধ</button></div>');
+    bg.classList.add('scan');
+    bg.querySelector('[data-x=close]').onclick = function () { bg.remove(); };
+    bg.querySelector('[data-x=card]').onclick = function () { bg.remove(); openView(s); };
+    bg.querySelector('[data-x=edit]').onclick = function () { bg.remove(); openEdit(s); };
   }
 
   function openView(s) {
@@ -612,9 +648,9 @@
 
   /* ---------- settings ---------- */
   var SET_FIELDS = [
-    ['name1', 'প্রতিষ্ঠানের নাম (১ম লাইন)'], ['name2', 'প্রতিষ্ঠানের নাম (২য় লাইন)'], ['address', 'ঠিকানা'], ['slogan', 'সামনের নিচের স্লোগান'],
+    ['card_title', 'কার্ডের শিরোনাম'], ['name1', 'প্রতিষ্ঠানের নাম (১ম লাইন)'], ['name2', 'প্রতিষ্ঠানের নাম (২য় লাইন)'], ['address', 'ঠিকানা'], ['slogan', 'সামনের নিচের স্লোগান'],
     ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
-    ['notice1', 'নোটিশ (১ম লাইন)'], ['notice2', 'নোটিশ (২য় লাইন)'], ['principal', 'স্বাক্ষরের নিচে পদবি'], ['default_session', 'ডিফল্ট শিক্ষাবর্ষ'], ['qr_text', 'QR কোডের লেখা/লিংক (QR ছবি না দিলে এটা থেকে তৈরি হবে)']
+    ['notice1', 'নোটিশ (১ম লাইন)'], ['notice2', 'নোটিশ (২য় লাইন)'], ['principal', 'স্বাক্ষরের নিচে পদবি'], ['default_session', 'ডিফল্ট শিক্ষাবর্ষ'], ['qr_text', 'QR কোড: খালি রাখলে মাদ্রাসার নাম, ঠিকানা, ফোন, ইমেইল, ওয়েব দিয়ে কন্টাক্ট কার্ড হবে; চাইলে অন্য লেখা/লিংক দিন']
   ];
   function renderSettings() {
     var m = document.getElementById('main'), st = S.settings;
@@ -626,6 +662,9 @@
           '<input type="file" accept="image/*" data-asset="' + a[0] + '" style="display:none"><button class="btn sm" data-up="' + a[0] + '">⬆ আপলোড</button> ' +
           (st[a[0]] ? '<button class="btn sm red" data-rm="' + a[0] + '">সরান</button>' : '') + '</div></div>';
       }).join('') + '</div>' +
+      '<div class="panel"><h3>কার্ডের ডিজাইন</h3><div class="opt-row">' +
+      [['final', 'ফাইনাল (ক্লাসিক ফ্রন্ট + স্বাক্ষরসহ ব্যাক)'], ['classic', 'ক্লাসিক (মেহরাব খিলান, সাদা)'], ['royal', 'রয়্যাল (গম্বুজ ছবি, সবুজ হেডার)']].map(function (t) { return '<label><input type="radio" name="card_theme" value="' + t[0] + '"' + ((st.card_theme || 'final') === t[0] ? ' checked' : '') + '> ' + t[1] + '</label>'; }).join('') +
+      '</div></div>' +
       '<div class="panel"><h3>বাংলা ফন্ট</h3><p class="help">কম্পিউটারে SolaimanLipi বা Nikosh ইনস্টল থাকলে নিজে থেকেই কাজ করবে। অন্য কম্পিউটার বা হোস্টিংয়েও একই রকম দেখাতে ফন্টের .ttf ফাইল একবার আপলোড করে দিন।</p>' +
       '<div class="form"><label>কার্ডের সাধারণ লেখা<select name="font_body" class="fsel">' + FONT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (st.font_body === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label>প্রতিষ্ঠানের নাম (শিরোনাম)<select name="font_title" class="fsel">' + FONT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (st.font_title === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
@@ -674,6 +713,7 @@
       if (!confirm(c + ' শ্রেণির সবার ক্রমিক ও আইডি 001 থেকে নতুন করে সাজানো হবে। নিশ্চিত?')) return;
       api('renumber', { 'class': c }).then(function (j) { toast(j.count + ' জনের আইডি নতুন করে সাজানো হয়েছে'); return api('bootstrap'); }).then(function (j) { S.students = j.students; });
     };
+    m.querySelectorAll('[name=card_theme]').forEach(function (el) { el.onchange = function () { S.settings.card_theme = el.value; pv(); save({ card_theme: el.value }, 'ডিজাইন বদলানো হয়েছে ✔'); }; });
     m.querySelectorAll('.fsel').forEach(function (el) { el.onchange = function () { S.settings[el.name] = el.value; applyFonts(); document.fonts.ready.then(pv); }; });
     document.getElementById('sfont').onclick = function () { save({ font_body: S.settings.font_body, font_title: S.settings.font_title }); };
     document.getElementById('spvc').onclick = function () {

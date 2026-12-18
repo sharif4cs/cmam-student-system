@@ -126,7 +126,7 @@
   };
   function ic(n) { return '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg></span>'; }
   /* swap the emoji glyphs used in button / heading text for line icons */
-  var EMO = [['📊', 'sheet'], ['🎓', 'up'], ['🛡', 'shield'], ['♻', 'restore'], ['🕘', 'clock'], ['👤', 'user'], ['🔍', 'verify'], ['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check'], ['📄', 'doc']];
+  var EMO = [['📊', 'sheet'], ['🎓', 'up'], ['🛡', 'shield'], ['♻', 'restore'], ['🕘', 'clock'], ['👤', 'user'], ['🔍', 'verify'], ['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check'], ['📄', 'doc'], ['📋', 'doc']];
   function iconize(root) {
     if (!root.querySelectorAll) return;
     root.querySelectorAll('button, h2, h3, label, .btn, a.btn').forEach(function (el) {
@@ -834,10 +834,11 @@
     var bg = modal('<h2>📄 ' + K.title + ': ' + esc(s.name_bn) + '</h2>' + docTabs(kind) +
       (miss.length ? '<div class="warnbox">' + esc(miss.join(', ')) + ' দেওয়া নেই, তাই ফাঁকা (......) আছে। নিচের পাতায় ক্লিক করে সরাসরি লিখতে পারেন, অথবা <a href="#" data-x="edit">শিক্ষার্থীর তথ্যে</a> যোগ করে আবার খুলুন।</div>' : '<p class="help">লেখার যেকোনো জায়গায় ক্লিক করে বদলাতে পারেন। প্রিন্টে শুধু পাতাটা আসবে।</p>') +
       '<div class="cert-wrap" style="background:#e9eeeb;border-radius:14px;padding:18px;overflow:auto;max-height:70vh"><div class="cert-scale" style="width:' + 210 * 0.62 * 3.7795 + 'px;height:' + 297 * 0.62 * 3.7795 + 'px;margin:0 auto"><div style="transform:scale(.62);transform-origin:0 0;box-shadow:0 4px 18px rgba(0,0,0,.18)">' + certPage(s, st) + '</div></div></div>' +
-      '<div class="foot"><button class="btn" data-x="no">বন্ধ</button><button class="btn gold" data-x="go">🖨 প্রিন্ট (A4)</button></div>', true);
+      '<div class="foot"><button class="btn" data-x="list">📋 প্রত্যয়ন লিস্ট</button><span style="flex:1"></span><button class="btn" data-x="no">বন্ধ</button><button class="btn" data-x="pdf">⬇ PDF ডাউনলোড</button><button class="btn gold" data-x="go">🖨 প্রিন্ট (A4)</button></div>', true);
     var style = document.getElementById('cert-style');
     if (!style) { style = document.createElement('style'); style.id = 'cert-style'; document.head.appendChild(style); }
     style.textContent = CERT_CSS;
+    bg.querySelector('[data-x=list]').onclick = function () { openCertRegister(); };
     bg.querySelector('.modal').style.width = 'min(980px,100%)';
     bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
     bindDocTabs(bg, s);
@@ -847,24 +848,54 @@
       autoMemo = memoTpl(s).replace('{n}', toBn(String(j.seq).padStart(3, '0')));
       if (memoEl.textContent === st._memo) memoEl.textContent = autoMemo;
     }).catch(function () { });
-    bg.querySelector('[data-x=go]').onclick = function () {
-      var btn = this; btn.disabled = true;
+    var issued = null;
+    function issue() {
+      if (issued) return Promise.resolve(issued);
       var custom = memoEl.textContent.trim() !== autoMemo && memoEl.textContent.trim() !== st._memo;
-      var page0 = bg.querySelector('.cert-page').cloneNode(true);
-      page0.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
-      api('cert_issue', { memo_tpl: custom ? memoEl.textContent.trim() : memoTpl(s), id: s.id, student_id: s.student_id || '', name_bn: s.name_bn || '', 'class': s['class'] || '', kind: K.name, body: '' }).then(function (j) {
-        memoEl.textContent = j.memo; btn.disabled = false;
-        doPrint(j);
-      }).catch(function () { btn.disabled = false; });
-    };
-    function doPrint(j) {
+      return api('cert_issue', { memo_tpl: custom ? memoEl.textContent.trim() : memoTpl(s), id: s.id, student_id: s.student_id || '', name_bn: s.name_bn || '', 'class': s['class'] || '', kind: K.name, body: '' }).then(function (j) {
+        issued = j; memoEl.textContent = j.memo; memoEl.removeAttribute('contenteditable'); return j;
+      });
+    }
+    function finalPage(j) {
       var page = bg.querySelector('.cert-page').cloneNode(true);
       page.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
       page.querySelectorAll('.blank').forEach(function (el) { el.style.color = '#111'; });
-      var imgs = Array.prototype.map.call(page.querySelectorAll('img'), function (i) { return i.getAttribute('src'); });
       api('cert_body', { id: j.cid, body: page.outerHTML }).catch(function () { });
-      runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, page.outerHTML, imgs);
+      return page.outerHTML;
     }
+    function act(btn, fn) {
+      btn.onclick = function () {
+        var b = this; b.disabled = true;
+        issue().then(function (j) { return fn(j, finalPage(j)); }).then(function () { b.disabled = false; }, function () { b.disabled = false; });
+      };
+    }
+    act(bg.querySelector('[data-x=go]'), function (j, html) { runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, html, imgsOf(html)); });
+    act(bg.querySelector('[data-x=pdf]'), function (j, html) { return certPdf(html, CERT_CSS, pdfName(j.memo, s.name_bn)); });
+  }
+  function imgsOf(html) { var t = document.createElement('div'); t.innerHTML = html; return Array.prototype.map.call(t.querySelectorAll('img'), function (i) { return i.getAttribute('src'); }); }
+  function pdfName(memo, name) { return (String(memo || '') + '_' + String(name || '')).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf'; }
+  function loadScript(src) {
+    return new Promise(function (res, rej) { var e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.appendChild(e); });
+  }
+  function pdfLibs() {
+    return (window.jspdf ? Promise.resolve() : loadScript('assets/vendor/jspdf.umd.min.js')).then(function () { return window.html2canvas ? 0 : loadScript('assets/vendor/html2canvas.min.js'); });
+  }
+  /* A4 page html -> PDF file download (renders the page off-screen at full size) */
+  function certPdf(html, css, name) {
+    toast('PDF তৈরি হচ্ছে…', 2500);
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;background:#fff;z-index:-1';
+    host.innerHTML = '<style>' + css + '</style>' + html;
+    document.body.appendChild(host);
+    var page = host.querySelector('.cert-page');
+    return Promise.all([pdfLibs(), document.fonts.ready, preload(imgsOf(html))]).then(function () {
+      return window.html2canvas(page, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    }).then(function (cv) {
+      var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      pdf.save(name);
+      host.remove(); toast('PDF ডাউনলোড হয়েছে');
+    }).catch(function (e) { host.remove(); toast('PDF তৈরি করা যায়নি'); throw e; });
   }
 
   /* ---------- admission form (filled from a student, or blank) ---------- */
@@ -927,32 +958,50 @@
 
   function openCertRegister() {
     api('cert_list').then(function (j) {
-      var rows = j.items.map(function (c) {
-        return '<tr><td>' + esc(c.memo) + '</td><td>' + esc(c.kind || '') + '</td><td>' + esc(c.name_bn) + '<div style="font-size:12px;color:var(--mut)">' + esc(c.student_id || '') + '</div></td><td>' + esc(c['class'] || '') + '</td><td>' + esc(toBn(String(c.issued_at || '').slice(0, 16))) + '</td><td><button class="btn sm" data-rp="' + c.id + '">🖨 আবার প্রিন্ট</button></td></tr>';
-      }).join('');
-      var bg = modal('<h2>📄 প্রত্যয়ন রেজিস্টার (' + toBn(j.items.length) + 'টি)</h2>' +
-        (rows ? '<div style="max-height:62vh;overflow:auto"><table class="reg"><thead><tr><th>স্মারক</th><th>ধরন</th><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>তারিখ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="help">এখনো কোনো প্রত্যয়নপত্র প্রিন্ট হয়নি। শিক্ষার্থী তালিকায় “প্রত্যয়ন” বাটন থেকে প্রিন্ট দিলে এখানে জমা হবে।</p>') +
+      var items = j.items || [];
+      function rowsHtml(q) {
+        q = (q || '').trim().toLowerCase();
+        return items.filter(function (c) {
+          return !q || [c.memo, c.kind, c.name_bn, c.student_id, c['class'], toBn(String(c.issued_at || ''))].join(' ').toLowerCase().indexOf(q) >= 0;
+        }).map(function (c) {
+          return '<tr><td>' + esc(c.memo) + '</td><td>' + esc(c.kind || '') + '</td><td>' + esc(c.name_bn) + '<div style="font-size:12px;color:var(--mut)">' + esc(c.student_id || '') + '</div></td><td>' + esc(c['class'] || '') + '</td><td>' + esc(toBn(String(c.issued_at || '').slice(0, 16))) + '</td>' +
+            '<td style="white-space:nowrap"><button class="btn sm" data-rp="' + c.id + '">🖨 প্রিন্ট</button> <button class="btn sm" data-rd="' + c.id + '">⬇ PDF</button></td></tr>';
+        }).join('');
+      }
+      var bg = modal('<h2>📋 প্রত্যয়ন লিস্ট (' + toBn(items.length) + 'টি)</h2>' +
+        (items.length ? '<div class="bar" style="margin-bottom:10px"><label class="search"><input type="search" id="crq" placeholder="নাম, আইডি, স্মারক বা শ্রেণি দিয়ে খুঁজুন"></label></div>' +
+          '<div style="max-height:60vh;overflow:auto"><table class="reg"><thead><tr><th>স্মারক</th><th>ধরন</th><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>তারিখ</th><th></th></tr></thead><tbody id="crb">' + rowsHtml('') + '</tbody></table></div>'
+          : '<p class="help">এখনো কোনো প্রত্যয়নপত্র প্রিন্ট বা ডাউনলোড হয়নি। শিক্ষার্থী তালিকায় “প্রত্যয়ন” বাটন থেকে প্রিন্ট বা PDF ডাউনলোড করলে এখানে জমা হবে।</p>') +
         '<div class="foot"><button class="btn" data-x="no">বন্ধ</button></div>', true);
+      bg.querySelector('.modal').style.width = 'min(900px,100%)';
       bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
-      bg.querySelectorAll('[data-rp]').forEach(function (b) {
-        b.onclick = function () {
-          api('cert_get&id=' + b.dataset.rp).then(function (k) {
-            if (!k.item || !k.item.body) return toast('এই প্রত্যয়নের কপি সংরক্ষিত নেই');
-            var tmp = document.createElement('div'); tmp.innerHTML = k.item.body;
-            var imgs = Array.prototype.map.call(tmp.querySelectorAll('img'), function (i) { return i.getAttribute('src'); });
-            runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, k.item.body, imgs);
-          });
-        };
-      });
+      function get(id) {
+        return api('cert_get&id=' + id).then(function (k) {
+          if (!k.item || !k.item.body) { toast('এই প্রত্যয়নের কপি সংরক্ষিত নেই'); throw 0; }
+          return k.item;
+        });
+      }
+      function bind() {
+        bg.querySelectorAll('[data-rp]').forEach(function (b) {
+          b.onclick = function () { get(b.dataset.rp).then(function (it) { runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, it.body, imgsOf(it.body)); }, function () { }); };
+        });
+        bg.querySelectorAll('[data-rd]').forEach(function (b) {
+          b.onclick = function () { b.disabled = true; get(b.dataset.rd).then(function (it) { return certPdf(it.body, CERT_CSS, pdfName(it.memo, it.name_bn)); }).then(function () { b.disabled = false; }, function () { b.disabled = false; }); };
+        });
+      }
+      bind();
+      var q = bg.querySelector('#crq');
+      if (q) q.oninput = function () { bg.querySelector('#crb').innerHTML = rowsHtml(q.value); bind(); };
     });
   }
+
 
   /* ---------- print tab ---------- */
   function renderPrintTab() {
     var m = document.getElementById('main');
     var classes = classList().filter(function (c) { return S.students.some(function (s) { return s['class'] === c; }); });
     m.innerHTML = '<div class="panel"><h3>দ্রুত প্রিন্ট</h3><p class="help">পুরো শ্রেণি বা সব শিক্ষার্থীর কার্ড এক ক্লিকে প্রিন্ট করুন। নির্দিষ্ট কয়েকজনের জন্য “শিক্ষার্থী” ট্যাবে বাছাই করে প্রিন্ট দিন।</p>' +
-      '<div class="opt-row"><button class="btn gold" data-pc="">🪪 সব শিক্ষার্থীর কার্ড (' + toBn(S.students.length) + ' জন)</button><button class="btn" data-pp="">🖼 সবার পাসপোর্ট ছবি</button><button class="btn" id="creg">📄 প্রত্যয়ন রেজিস্টার</button><button class="btn" id="badmit">📄 ফাঁকা ভর্তি ফরম</button></div><div class="plist">' +
+      '<div class="opt-row"><button class="btn gold" data-pc="">🪪 সব শিক্ষার্থীর কার্ড (' + toBn(S.students.length) + ' জন)</button><button class="btn" data-pp="">🖼 সবার পাসপোর্ট ছবি</button><button class="btn" id="creg">📋 প্রত্যয়ন লিস্ট</button><button class="btn" id="badmit">📄 ফাঁকা ভর্তি ফরম</button></div><div class="plist">' +
       classes.map(function (c) {
         var n = S.students.filter(function (s) { return s['class'] === c; }).length;
         return '<div class="prow"><b>' + esc(c) + '</b><span>' + toBn(n) + ' জন</span><button class="btn gold sm" data-pc="' + esc(c) + '">🪪 আইডি কার্ড</button><button class="btn sm" data-pp="' + esc(c) + '">🖼 পাসপোর্ট ছবি</button></div>';

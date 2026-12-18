@@ -251,7 +251,12 @@
     s += '<rect x="' + (px - 7) + '" y="' + (py - 7) + '" width="' + (pw + 14) + '" height="' + (pw + 14) + '" rx="17" fill="url(#cm-goldS)" filter="url(#cm-shadow)"/>';
     s += '<rect x="' + (px - 3) + '" y="' + (py - 3) + '" width="' + (pw + 6) + '" height="' + (pw + 6) + '" rx="14" fill="#fff"/>';
     s += '<rect x="' + px + '" y="' + py + '" width="' + pw + '" height="' + pw + '" rx="12" fill="#1e88e5"/>';
-    if (d.photo) s += '<image href="' + esc(d.photo) + '" x="' + px + '" y="' + (py - 2) + '" width="' + pw + '" height="' + (pw * 1.29) + '" preserveAspectRatio="xMidYMin slice" clip-path="url(#cm-photoClip)"/>';
+    if (d.photo) {
+      // per-student photo position: "dx,dy,zoom" (card units, zoom 1 = fit width)
+      var pp = String(d.pos || '').split(',').map(Number), dx = pp[0] || 0, dy = pp[1] || 0, z = pp[2] > 0 ? pp[2] : 1;
+      var iw = pw * z, ih = pw * 1.29 * z;
+      s += '<g clip-path="url(#cm-photoClip)"><image data-photo="1" href="' + esc(d.photo) + '" x="' + (px + dx - (iw - pw) / 2).toFixed(1) + '" y="' + (py - 2 + dy - (iw - pw) * 0.3).toFixed(1) + '" width="' + iw.toFixed(1) + '" height="' + ih.toFixed(1) + '" preserveAspectRatio="xMidYMin slice"/></g>';
+    }
     else s += '<text x="270" y="' + (py + 100) + '" text-anchor="middle" font-family="' + F.body + '" font-weight="600" font-size="22" fill="#fff">ছবি নেই</text>';
     var br = function (x, y, sx, sy) { return '<path d="M' + x + ',' + (y + sy * 26) + ' L' + x + ',' + y + ' L' + (x + sx * 26) + ',' + y + '" fill="none" stroke="url(#cm-goldS)" stroke-width="2.4"/>'; };
     s += br(px - 14, py - 14, 1, 1) + br(px + pw + 14, py - 14, -1, 1) + br(px - 14, py + pw + 14, 1, -1) + br(px + pw + 14, py + pw + 14, -1, -1);

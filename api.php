@@ -8,6 +8,10 @@ function out($data, $code = 200) {
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
+function cert_last_seq() {
+    return (int)db()->query('SELECT COALESCE(MAX(seq),0) FROM certificates')->fetchColumn();
+}
+function bn_digits($s) { return strtr((string)$s, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯']); }
 function body() {
     static $b = null;
     if ($b === null) $b = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -40,6 +44,33 @@ try {
                 'students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll(),
                 'settings' => card_settings(),
             ]);
+
+        case 'cert_next':
+            out(['seq' => cert_last_seq() + 1]);
+
+        case 'cert_issue':
+            // assign the next serial in print order and log it
+            $in = body();
+            $pdo = db();
+            $pdo->beginTransaction();
+            $seq = cert_last_seq() + 1;
+            $memo = str_replace('{n}', bn_digits(str_pad((string)$seq, 3, '0', STR_PAD_LEFT)), (string)($in['memo_tpl'] ?? ''));
+            $pdo->prepare('INSERT INTO certificates (seq, memo, kind, student_db_id, student_id, name_bn, class, issued_at, body) VALUES (?,?,?,?,?,?,?,?,?)')
+                ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '']);
+            $cid = (int)$pdo->lastInsertId();
+            $pdo->commit();
+            out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid]);
+
+        case 'cert_body':
+            db()->prepare('UPDATE certificates SET body=? WHERE id=?')->execute([body()['body'] ?? '', (int)(body()['id'] ?? 0)]);
+            out(['ok' => true]);
+
+        case 'cert_list':
+            out(['items' => db()->query('SELECT id, seq, memo, kind, student_db_id, student_id, name_bn, class, issued_at FROM certificates ORDER BY id DESC')->fetchAll()]);
+
+        case 'cert_get':
+            $st = db()->prepare('SELECT * FROM certificates WHERE id=?'); $st->execute([(int)($_GET['id'] ?? 0)]);
+            out(['item' => $st->fetch()]);
 
         case 'save':
             $id = upsert_student(body());

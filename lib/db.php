@@ -34,9 +34,9 @@ function db() {
 const STUDENT_FIELDS = [
     'student_id', 'class_serial', 'name_bn', 'name_en', 'father', 'mother', 'class', 'section', 'roll',
     'mobile', 'session', 'blood_group', 'photo', 'photo_src', 'remarks', 'needs_check', 'excel_serial', 'id_manual',
-    'gender', 'village', 'ward', 'post_office', 'upazila', 'district'
+    'gender', 'village', 'ward', 'post_office', 'upazila', 'district', 'photo_pos'
 ];
-const EXTRA_COLUMNS = ['gender', 'village', 'ward', 'post_office', 'upazila', 'district'];
+const EXTRA_COLUMNS = ['gender', 'village', 'ward', 'post_office', 'upazila', 'district', 'photo_pos'];
 
 function ensure_schema($pdo) {
     $mysql = cfg()['driver'] === 'mysql';
@@ -52,6 +52,11 @@ function ensure_schema($pdo) {
         created_at $txt, updated_at $txt
     )$tail");
     $pdo->exec("CREATE TABLE IF NOT EXISTS settings (k VARCHAR(64) PRIMARY KEY, v $big)$tail");
+    // issued certificates register (স্মারক numbering)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS certificates (
+        id $pk, seq INT, memo $txt, kind $txt, student_db_id INT, student_id $txt, name_bn $txt, class $txt,
+        issued_at $txt, body $big
+    )$tail");
     // columns added later (address for certificates); add to older databases
     $have = [];
     if ($mysql) { foreach ($pdo->query('SHOW COLUMNS FROM students') as $c) $have[] = $c['Field']; }
@@ -82,7 +87,7 @@ function default_card_settings() {
         'pad_sign_place' => 'চরফ্যাশন, ভোলা',
         'cert_body' => 'এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র প্রতিষ্ঠানের {শ্রেণি} শ্রেণীর একজন নিয়মিত শিক্ষার্থী। {তার} রোল নং- {রোল}, {তার} আচার-আচরণ ও নৈতিক চরিত্র প্রশংসনীয়। {তার} আবেদনের প্রেক্ষিতে প্রয়োজনীয় কাজে ব্যবহারের জন্য এই প্রত্যয়ন প্রদান করা হলো।',
         'cert_wish' => 'আমি {তার} উজ্জ্বল ভবিষ্যৎ ও সর্বাঙ্গীণ সাফল্য কামনা করি।',
-        'cert_seq' => 0,
+        'cert_memo_tpl' => 'চৌ/{বছর}/{শ্রেণি}/{n}',
         'card_theme' => 'final',
         'name1' => 'চৌমুহনী মাহমুদিয়া',
         'name2' => 'আলিম মাদ্রাসা',

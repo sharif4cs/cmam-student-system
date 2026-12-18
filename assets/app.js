@@ -55,7 +55,7 @@
   function cardData(s) {
     var cls = s['class'] || '';
     if (S.settings.show_section && s.section) cls += ' (' + s.section + ')';
-    return { name: s.name_bn || s.name_en || '', father: s.father || '', id: s.student_id || '', cls: cls, roll: padRoll(s.roll), session: s.session || S.settings.default_session, mobile: toEn(s.mobile), photo: photoUrl(s) };
+    return { name: s.name_bn || s.name_en || '', father: s.father || '', id: s.student_id || '', cls: cls, roll: padRoll(s.roll), session: s.session || S.settings.default_session, mobile: toEn(s.mobile), photo: photoUrl(s), pos: s.photo_pos || '' };
   }
   var qrCache = { text: null, url: '' };
   /* QR on the back: a contact card (vCard) with madrasa name, address, phone, email, web,
@@ -391,8 +391,11 @@
     f += '<label>স্টুডেন্ট আইডি<input name="student_id" value="' + esc(s.student_id || '') + '"' + (s.id_manual == 1 ? '' : ' readonly style="background:#f3f6f4"') + '></label>' +
       '<label class="chk" style="align-self:end"><input type="checkbox" name="id_manual"' + (s.id_manual == 1 ? ' checked' : '') + '> নিজে আইডি লিখব (অটো বন্ধ)</label>' +
       '<label class="full">মন্তব্য<textarea name="remarks" rows="2">' + esc(s.remarks || '') + '</textarea></label>' +
-      '<label class="chk full"><input type="checkbox" name="needs_check"' + (s.needs_check == 1 ? ' checked' : '') + '> তথ্য যাচাই দরকার (যাচাই হলে টিক তুলে দিন)</label></div>';
-    var right = '<div><div class="preview-card" id="pv"></div><div class="photo-box">' +
+      '<label class="chk full"><input type="checkbox" name="needs_check"' + (s.needs_check == 1 ? ' checked' : '') + '> তথ্য যাচাই দরকার (যাচাই হলে টিক তুলে দিন)</label>' +
+      '<input type="hidden" name="photo_pos" value="' + esc(s.photo_pos || '') + '"></div>';
+    var right = '<div><div class="preview-card" id="pv" title="ছবি ড্র্যাগ করে সরান"></div>' +
+      '<div class="pos-bar"><span>✥ কার্ডে ছবি ড্র্যাগ করে সরান</span><label>জুম <input type="range" id="pzoom" min="0.8" max="1.8" step="0.01"></label><button class="btn sm" id="preset" type="button">রিসেট</button></div>' +
+      '<div class="photo-box">' +
       '<img id="pimg" src="' + (photoUrl(s) || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') + '"><div><input type="file" id="pfile" accept="image/*" style="display:none">' +
       '<button class="btn" id="pbtn">📷 ছবি ' + (s.photo ? 'বদলান' : 'দিন') + '</button>' + (s.photo ? ' <a class="btn" style="text-decoration:none;margin-top:6px" href="' + hiresUrl(s) + '&dl=1">⬇ ডাউনলোড</a>' : '') + '<div style="font-size:12px;color:var(--mut);margin-top:4px">নীল ব্যাকগ্রাউন্ড, পাসপোর্ট সাইজ</div></div></div></div>';
     var bg = modal('<h2>' + (isNew ? 'নতুন শিক্ষার্থী' : 'তথ্য এডিট — ' + esc(s.name_bn)) + '</h2><div class="edit-grid">' + f + right + '</div>' +
@@ -419,11 +422,41 @@
       inp.readOnly = !e.target.checked; inp.style.background = e.target.checked ? '' : '#f3f6f4';
     };
     document.fonts.ready.then(preview);
+    // photo position: drag on the card preview, zoom with slider or mouse wheel
+    var posIn = form.querySelector('[name=photo_pos]'), zIn = bg.querySelector('#pzoom');
+    function getPos() { var a = String(posIn.value || '').split(',').map(Number); return [a[0] || 0, a[1] || 0, a[2] > 0 ? a[2] : 1]; }
+    function setPos(x, y, z) {
+      z = Math.max(0.8, Math.min(1.8, z));
+      var lim = 172 * z;
+      x = Math.max(-lim / 2, Math.min(lim / 2, x)); y = Math.max(-lim / 2, Math.min(lim / 2, y));
+      posIn.value = (x === 0 && y === 0 && z === 1) ? '' : [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(z * 100) / 100].join(',');
+      zIn.value = z;
+    }
+    zIn.value = getPos()[2];
+    var pv = bg.querySelector('#pv'), drag = null;
+    function unit() { var sv = pv.querySelector('svg'); return sv ? 540 / sv.getBoundingClientRect().width : 1; }
+    pv.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('[data-photo]')) return;
+      e.preventDefault(); pv.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, p: getPos(), u: unit() };
+    });
+    pv.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      setPos(drag.p[0] + (e.clientX - drag.x) * drag.u, drag.p[1] + (e.clientY - drag.y) * drag.u, drag.p[2]); preview();
+    });
+    pv.addEventListener('pointerup', function () { drag = null; });
+    pv.addEventListener('wheel', function (e) {
+      if (!e.target.closest('[data-photo]')) return;
+      e.preventDefault(); var p = getPos(); setPos(p[0], p[1], p[2] * (e.deltaY < 0 ? 1.04 : 1 / 1.04)); preview();
+    }, { passive: false });
+    zIn.oninput = function () { var p = getPos(); setPos(p[0], p[1], +zIn.value); preview(); };
+    bg.querySelector('#preset').onclick = function () { setPos(0, 0, 1); preview(); };
     var pf = bg.querySelector('#pfile');
     bg.querySelector('#pbtn').onclick = function () { pf.click(); };
     pf.onchange = function () {
       if (!pf.files[0]) return;
       newPhoto = { file: pf.files[0], url: URL.createObjectURL(pf.files[0]) };
+      setPos(0, 0, 1);
       bg.querySelector('#pimg').src = newPhoto.url; preview();
     };
     bg.querySelector('[data-x=close]').onclick = function () { bg.remove(); };
@@ -721,7 +754,7 @@
       '<div class="c-bn">' + esc(st.name1 + ' ' + st.name2) + '</div><div class="c-en">' + esc(st.pad_name_en || '') + '</div>' +
       '<div class="c-estd">' + esc(st.pad_estd || '') + '</div><div class="c-addr">' + esc(st.pad_address || '') + '</div><div class="c-contact">' + esc(st.pad_contact || '') + '</div></div></div>' +
       '<div class="c-rule"></div>' +
-      '<div class="c-meta"><span>স্মারকঃ <span class="c-edit" contenteditable="true"></span></span><span>তারিখঃ <span class="c-edit" contenteditable="true">' + bnDate(new Date()) + '</span></span></div>' +
+      '<div class="c-meta"><span>স্মারকঃ <span class="c-edit c-memo" contenteditable="true">' + esc(st._memo || '') + '</span></span><span>তারিখঃ <span class="c-edit" contenteditable="true">' + bnDate(new Date()) + '</span></span></div>' +
       (ph ? '<div class="c-photo"><img src="' + ph + '" alt=""></div>' : '<div class="c-photo c-nophoto">ছবি</div>') +
       '<div class="c-title">প্রত্যয়নপত্র</div>' +
       '<div class="c-body c-edit" contenteditable="true">' + certText(st.cert_body, s) + '</div>' +
@@ -746,8 +779,14 @@
     '.c-sign{position:absolute;right:20mm;bottom:30mm;width:78mm;text-align:center;font-size:13pt;line-height:1.6}' +
     '.c-sign img{height:16mm;max-width:60mm;object-fit:contain;display:block;margin:0 auto -1mm}.c-sign .c-sline{border-top:.3mm solid #444;width:52mm;margin:0 auto 1mm}' +
     '.c-edit{outline:none}.cert-wrap .c-edit:hover{background:#fffbe6}.cert-wrap .c-edit:focus{background:#fff6cc}';
+  // স্মারক template: {বছর} = session start year, {শ্রেণি} = class, {n} = running serial (filled by server at print)
+  function memoTpl(s) {
+    var yr = toBn((String(S.settings.default_session || '').match(/\d{4}/) || [String(new Date().getFullYear())])[0]);
+    return String(S.settings.cert_memo_tpl || 'চৌ/{বছর}/{শ্রেণি}/{n}').replace(/\{বছর\}/g, yr).replace(/\{শ্রেণি\}/g, s['class'] || '');
+  }
   function openCertificate(s) {
-    var st = S.settings;
+    var st = Object.assign({}, S.settings);
+    st._memo = memoTpl(s).replace('{n}', '…');
     var miss = [['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['village', 'গ্রাম'], ['post_office', 'ডাকঘর'], ['upazila', 'উপজেলা'], ['district', 'জেলা'], ['roll', 'রোল']].filter(function (f) { return !String(s[f[0]] || '').trim(); }).map(function (f) { return f[1]; });
     var bg = modal('<h2>📄 প্রত্যয়নপত্র: ' + esc(s.name_bn) + '</h2>' +
       (miss.length ? '<div class="warnbox">' + esc(miss.join(', ')) + ' দেওয়া নেই, তাই ফাঁকা (......) আছে। নিচের পাতায় ক্লিক করে সরাসরি লিখতে পারেন, অথবা <a href="#" data-x="edit">শিক্ষার্থীর তথ্যে</a> যোগ করে আবার খুলুন।</div>' : '<p class="help">লেখার যেকোনো জায়গায় ক্লিক করে বদলাতে পারেন। প্রিন্টে শুধু পাতাটা আসবে।</p>') +
@@ -758,13 +797,50 @@
     bg.querySelector('.modal').style.width = 'min(980px,100%)';
     bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
     var ed = bg.querySelector('[data-x=edit]'); if (ed) ed.onclick = function (e) { e.preventDefault(); bg.remove(); openEdit(s); };
+    var memoEl = bg.querySelector('.c-memo'), autoMemo = '';
+    api('cert_next').then(function (j) {
+      autoMemo = memoTpl(s).replace('{n}', toBn(String(j.seq).padStart(3, '0')));
+      if (memoEl.textContent === st._memo) memoEl.textContent = autoMemo;
+    }).catch(function () { });
     bg.querySelector('[data-x=go]').onclick = function () {
+      var btn = this; btn.disabled = true;
+      var custom = memoEl.textContent.trim() !== autoMemo && memoEl.textContent.trim() !== st._memo;
+      var page0 = bg.querySelector('.cert-page').cloneNode(true);
+      page0.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
+      api('cert_issue', { memo_tpl: custom ? memoEl.textContent.trim() : memoTpl(s), id: s.id, student_id: s.student_id || '', name_bn: s.name_bn || '', 'class': s['class'] || '', kind: 'প্রত্যয়ন', body: '' }).then(function (j) {
+        memoEl.textContent = j.memo; btn.disabled = false;
+        doPrint(j);
+      }).catch(function () { btn.disabled = false; });
+    };
+    function doPrint(j) {
       var page = bg.querySelector('.cert-page').cloneNode(true);
       page.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
       page.querySelectorAll('.blank').forEach(function (el) { el.style.color = '#111'; });
       var imgs = Array.prototype.map.call(page.querySelectorAll('img'), function (i) { return i.getAttribute('src'); });
+      api('cert_body', { id: j.cid, body: page.outerHTML }).catch(function () { });
       runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, page.outerHTML, imgs);
-    };
+    }
+  }
+  function openCertRegister() {
+    api('cert_list').then(function (j) {
+      var rows = j.items.map(function (c) {
+        return '<tr><td>' + esc(c.memo) + '</td><td>' + esc(c.kind || '') + '</td><td>' + esc(c.name_bn) + '<div style="font-size:12px;color:var(--mut)">' + esc(c.student_id || '') + '</div></td><td>' + esc(c['class'] || '') + '</td><td>' + esc(toBn(String(c.issued_at || '').slice(0, 16))) + '</td><td><button class="btn sm" data-rp="' + c.id + '">🖨 আবার প্রিন্ট</button></td></tr>';
+      }).join('');
+      var bg = modal('<h2>📄 প্রত্যয়ন রেজিস্টার (' + toBn(j.items.length) + 'টি)</h2>' +
+        (rows ? '<div style="max-height:62vh;overflow:auto"><table class="reg"><thead><tr><th>স্মারক</th><th>ধরন</th><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>তারিখ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="help">এখনো কোনো প্রত্যয়নপত্র প্রিন্ট হয়নি। শিক্ষার্থী তালিকায় “প্রত্যয়ন” বাটন থেকে প্রিন্ট দিলে এখানে জমা হবে।</p>') +
+        '<div class="foot"><button class="btn" data-x="no">বন্ধ</button></div>', true);
+      bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+      bg.querySelectorAll('[data-rp]').forEach(function (b) {
+        b.onclick = function () {
+          api('cert_get&id=' + b.dataset.rp).then(function (k) {
+            if (!k.item || !k.item.body) return toast('এই প্রত্যয়নের কপি সংরক্ষিত নেই');
+            var tmp = document.createElement('div'); tmp.innerHTML = k.item.body;
+            var imgs = Array.prototype.map.call(tmp.querySelectorAll('img'), function (i) { return i.getAttribute('src'); });
+            runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, k.item.body, imgs);
+          });
+        };
+      });
+    });
   }
 
   /* ---------- print tab ---------- */
@@ -772,7 +848,7 @@
     var m = document.getElementById('main');
     var classes = classList().filter(function (c) { return S.students.some(function (s) { return s['class'] === c; }); });
     m.innerHTML = '<div class="panel"><h3>দ্রুত প্রিন্ট</h3><p class="help">পুরো শ্রেণি বা সব শিক্ষার্থীর কার্ড এক ক্লিকে প্রিন্ট করুন। নির্দিষ্ট কয়েকজনের জন্য “শিক্ষার্থী” ট্যাবে বাছাই করে প্রিন্ট দিন।</p>' +
-      '<div class="opt-row"><button class="btn gold" data-pc="">🪪 সব শিক্ষার্থীর কার্ড (' + toBn(S.students.length) + ' জন)</button><button class="btn" data-pp="">🖼 সবার পাসপোর্ট ছবি</button></div><div class="plist">' +
+      '<div class="opt-row"><button class="btn gold" data-pc="">🪪 সব শিক্ষার্থীর কার্ড (' + toBn(S.students.length) + ' জন)</button><button class="btn" data-pp="">🖼 সবার পাসপোর্ট ছবি</button><button class="btn" id="creg">📄 প্রত্যয়ন রেজিস্টার</button></div><div class="plist">' +
       classes.map(function (c) {
         var n = S.students.filter(function (s) { return s['class'] === c; }).length;
         return '<div class="prow"><b>' + esc(c) + '</b><span>' + toBn(n) + ' জন</span><button class="btn gold sm" data-pc="' + esc(c) + '">🪪 আইডি কার্ড</button><button class="btn sm" data-pp="' + esc(c) + '">🖼 পাসপোর্ট ছবি</button></div>';
@@ -781,6 +857,7 @@
     function byClass(c) { return S.students.filter(function (s) { return !c || s['class'] === c; }).sort(function (a, b) { return classOrder(a['class']) - classOrder(b['class']) || (a.class_serial || 0) - (b.class_serial || 0); }); }
     m.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { openCardPrint(byClass(b.dataset.pc)); }; });
     m.querySelectorAll('[data-pp]').forEach(function (b) { b.onclick = function () { openPassportPrint(byClass(b.dataset.pp)); }; });
+    document.getElementById('creg').onclick = openCertRegister;
     var sample = S.students.find(function (s) { return s.photo && !issues(s).length; }) || S.students[0] || {};
     document.getElementById('s1').innerHTML = CMCard.front(cardData(sample), cardCfg());
     document.getElementById('s2').innerHTML = CMCard.back(cardCfg());
@@ -898,7 +975,7 @@
   /* ---------- settings ---------- */
   var SET_FIELDS = [
     ['card_title', 'কার্ডের শিরোনাম'], ['name1', 'প্রতিষ্ঠানের নাম (১ম লাইন)'], ['name2', 'প্রতিষ্ঠানের নাম (২য় লাইন)'], ['address', 'ঠিকানা'], ['slogan', 'সামনের নিচের স্লোগান'],
-    ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['pad_name_en', 'প্যাড: ইংরেজি নাম'], ['pad_estd', 'প্যাড: স্থাপিত'], ['pad_address', 'প্যাড: ঠিকানা লাইন'], ['pad_contact', 'প্যাড: ইমেইল ও মোবাইল'], ['pad_sign_place', 'প্রত্যয়নে স্বাক্ষরের নিচে ঠিকানা'], ['cert_body', 'প্রত্যয়নপত্রের লেখা ({নাম}, {পিতা}, {মাতা}, {গ্রাম}, {ওয়ার্ড}, {ডাকঘর}, {উপজেলা}, {জেলা}, {শ্রেণি}, {রোল}, {সে}, {তার})'], ['cert_wish', 'প্রত্যয়নের শেষ লাইন'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
+    ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['pad_name_en', 'প্যাড: ইংরেজি নাম'], ['pad_estd', 'প্যাড: স্থাপিত'], ['pad_address', 'প্যাড: ঠিকানা লাইন'], ['pad_contact', 'প্যাড: ইমেইল ও মোবাইল'], ['pad_sign_place', 'প্রত্যয়নে স্বাক্ষরের নিচে ঠিকানা'], ['cert_body', 'প্রত্যয়নপত্রের লেখা ({নাম}, {পিতা}, {মাতা}, {গ্রাম}, {ওয়ার্ড}, {ডাকঘর}, {উপজেলা}, {জেলা}, {শ্রেণি}, {রোল}, {সে}, {তার})'], ['cert_wish', 'প্রত্যয়নের শেষ লাইন'], ['cert_memo_tpl', 'স্মারক নম্বরের ধরন ({বছর}, {শ্রেণি}, {n} = ক্রমিক)'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
     ['notice1', 'নোটিশ (১ম লাইন)'], ['notice2', 'নোটিশ (২য় লাইন)'], ['principal', 'স্বাক্ষরের নিচে পদবি'], ['default_session', 'ডিফল্ট শিক্ষাবর্ষ'], ['qr_text', 'QR কোড: খালি রাখলে মাদ্রাসার নাম, ঠিকানা, ফোন, ইমেইল, ওয়েব দিয়ে কন্টাক্ট কার্ড হবে; চাইলে অন্য লেখা/লিংক দিন']
   ];
   function renderSettings() {

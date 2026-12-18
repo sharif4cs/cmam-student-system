@@ -33,8 +33,10 @@ function db() {
 
 const STUDENT_FIELDS = [
     'student_id', 'class_serial', 'name_bn', 'name_en', 'father', 'mother', 'class', 'section', 'roll',
-    'mobile', 'session', 'blood_group', 'photo', 'photo_src', 'remarks', 'needs_check', 'excel_serial', 'id_manual'
+    'mobile', 'session', 'blood_group', 'photo', 'photo_src', 'remarks', 'needs_check', 'excel_serial', 'id_manual',
+    'gender', 'village', 'ward', 'post_office', 'upazila', 'district'
 ];
+const EXTRA_COLUMNS = ['gender', 'village', 'ward', 'post_office', 'upazila', 'district'];
 
 function ensure_schema($pdo) {
     $mysql = cfg()['driver'] === 'mysql';
@@ -50,6 +52,11 @@ function ensure_schema($pdo) {
         created_at $txt, updated_at $txt
     )$tail");
     $pdo->exec("CREATE TABLE IF NOT EXISTS settings (k VARCHAR(64) PRIMARY KEY, v $big)$tail");
+    // columns added later (address for certificates); add to older databases
+    $have = [];
+    if ($mysql) { foreach ($pdo->query('SHOW COLUMNS FROM students') as $c) $have[] = $c['Field']; }
+    else { foreach ($pdo->query('PRAGMA table_info(students)') as $c) $have[] = $c['name']; }
+    foreach (EXTRA_COLUMNS as $c) if (!in_array($c, $have, true)) $pdo->exec("ALTER TABLE students ADD COLUMN $c $txt");
 }
 
 function setting_get($k, $default = null) {
@@ -68,6 +75,14 @@ function setting_set($k, $v) {
 function default_card_settings() {
     return [
         'card_title' => 'শিক্ষার্থী পরিচয়পত্র',
+        'pad_name_en' => 'CHOUMUHONI MAHMUDIA ALIM MADRASAH',
+        'pad_estd' => 'স্থাপিতঃ ১৯৭৫খ্রি.',
+        'pad_address' => 'পোঃ নুরাবাদ, উপজেলা: চরফ্যাশন, জেলা: ভোলা  EIIN N-101380  মাদরাসা কোড-১৬৯১২',
+        'pad_contact' => 'E-mail: mad101380@gmail.com, Mobile: 01309101380',
+        'pad_sign_place' => 'চরফ্যাশন, ভোলা',
+        'cert_body' => 'এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ওয়ার্ড নং- {ওয়ার্ড}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। {সে} অত্র প্রতিষ্ঠানের {শ্রেণি} শ্রেণীর একজন নিয়মিত শিক্ষার্থী। {তার} রোল নং- {রোল}, {তার} আচার-আচরণ ও নৈতিক চরিত্র প্রশংসনীয়। {তার} আবেদনের প্রেক্ষিতে প্রয়োজনীয় কাজে ব্যবহারের জন্য এই প্রত্যয়ন প্রদান করা হলো।',
+        'cert_wish' => 'আমি {তার} উজ্জ্বল ভবিষ্যৎ ও সর্বাঙ্গীণ সাফল্য কামনা করি।',
+        'cert_seq' => 0,
         'card_theme' => 'final',
         'name1' => 'চৌমুহনী মাহমুদিয়া',
         'name2' => 'আলিম মাদ্রাসা',
@@ -82,7 +97,7 @@ function default_card_settings() {
         'notice2' => 'নিচের ঠিকানায় যোগাযোগ করুন',
         'principal' => 'অধ্যক্ষ',
         'qr_text' => '',
-        'logo' => '', 'qr' => '', 'signature' => 'uploads/assets/signature_principal.png',
+        'logo' => 'uploads/assets/logo_cmam.png', 'qr' => '', 'signature' => 'uploads/assets/signature_principal.png',
         'default_session' => '2027 – 2028',
         'show_section' => true,
         'classes' => "১ম=1\n২য়=2\n৩য়=3\n৪র্থ=4\n৫ম=5\n৬ষ্ঠ=6\n৭ম=7\n৮ম=8\n৯ম=9\n১০ম=10\nআলিম ১ম বর্ষ=11\nআলিম ২য় বর্ষ=12",
@@ -94,7 +109,7 @@ function default_card_settings() {
 function card_settings() {
     $d = default_card_settings();
     $m = array_merge($d, setting_get('card', []) ?: []);
-    foreach (['signature'] as $k) if (empty($m[$k])) $m[$k] = $d[$k];
+    foreach (['signature', 'logo'] as $k) if (empty($m[$k])) $m[$k] = $d[$k];
     return $m;
 }
 

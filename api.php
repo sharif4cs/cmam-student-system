@@ -49,7 +49,7 @@ try {
             $ids = array_map('intval', body()['ids'] ?? []);
             foreach ($ids as $id) {
                 $s = get_student($id);
-                if ($s && $s['photo'] && is_file(__DIR__ . '/uploads/photos/' . $s['photo'])) @unlink(__DIR__ . '/uploads/photos/' . $s['photo']);
+                if ($s) delete_photo_files($s['photo']);
                 db()->prepare('DELETE FROM students WHERE id=?')->execute([$id]);
             }
             out(['ok' => true, 'deleted' => count($ids)]);
@@ -73,9 +73,27 @@ try {
             $s = get_student($id);
             if (!$s || empty($_FILES['file'])) out(['error' => 'শিক্ষার্থী বা ফাইল পাওয়া যায়নি'], 400);
             $name = save_photo_upload($_FILES['file']['tmp_name'], 'st' . $id);
-            if ($s['photo'] && is_file(__DIR__ . '/uploads/photos/' . $s['photo'])) @unlink(__DIR__ . '/uploads/photos/' . $s['photo']);
+            delete_photo_files($s['photo']);
             db()->prepare('UPDATE students SET photo=?, updated_at=? WHERE id=?')->execute([$name, now(), $id]);
             out(['student' => get_student($id)]);
+
+        case 'photo_file':
+            // full-quality photo (original if kept); ?dl=1 downloads with a readable file name
+            $s = get_student((int)($_GET['id'] ?? 0));
+            $f = $s ? photo_best_path($s['photo']) : null;
+            if (!$f) out(['error' => 'ছবি নেই'], 404);
+            $mime = @mime_content_type($f) ?: 'image/jpeg';
+            header('Content-Type: ' . $mime);
+            header('Content-Length: ' . filesize($f));
+            header('Cache-Control: private, max-age=86400');
+            if (!empty($_GET['dl'])) {
+                $ext = pathinfo($f, PATHINFO_EXTENSION);
+                $nm = preg_replace('/[^A-Za-z0-9_-]+/', '_', trim($s['name_en'] ?: 'student'));
+                $fn = ($s['student_id'] ?: ('st' . $s['id'])) . '_' . trim($nm, '_') . '.' . $ext;
+                header('Content-Disposition: attachment; filename="' . $fn . '"');
+            }
+            readfile($f);
+            exit;
 
         case 'photos_bulk':
             // match uploaded files to students by photo_src file name
@@ -93,7 +111,7 @@ try {
                 if (!$r && preg_match('/^(\d{3})_/', $base, $m)) $r = $bySerial[$m[1]] ?? null;
                 if (!$r) { $unmatched[] = $base; continue; }
                 $name = save_photo_upload($files['tmp_name'][$i], 'st' . $r['id']);
-                if ($r['photo'] && is_file(__DIR__ . '/uploads/photos/' . $r['photo'])) @unlink(__DIR__ . '/uploads/photos/' . $r['photo']);
+                delete_photo_files($r['photo']);
                 db()->prepare('UPDATE students SET photo=?, updated_at=? WHERE id=?')->execute([$name, now(), $r['id']]);
                 $matched++;
             }

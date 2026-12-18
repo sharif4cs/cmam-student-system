@@ -23,7 +23,30 @@ function save_photo_upload($tmp, $basename) {
     }
     $name = $basename . '_' . time() . mt_rand(100, 999) . '.jpg';
     imagejpeg($src, __DIR__ . '/../uploads/photos/' . $name, 92);
+    // keep the untouched original for full-quality printing and download
+    $odir = __DIR__ . '/../uploads/originals/';
+    if (!is_dir($odir)) @mkdir($odir, 0775, true);
+    $ext = image_type_to_extension($info[2], false) ?: 'jpg';
+    @copy($tmp, $odir . preg_replace('/\.jpg$/', '', $name) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext));
     return $name;
+}
+
+/* path of the best-quality file we have for a student photo */
+function photo_best_path($photo) {
+    if (!$photo) return null;
+    $stem = preg_replace('/\.jpg$/', '', basename($photo));
+    foreach (['jpg', 'png', 'webp', 'gif', 'bmp'] as $e) {
+        $f = __DIR__ . '/../uploads/originals/' . $stem . '.' . $e;
+        if (is_file($f)) return $f;
+    }
+    $f = __DIR__ . '/../uploads/photos/' . basename($photo);
+    return is_file($f) ? $f : null;
+}
+function delete_photo_files($photo) {
+    if (!$photo) return;
+    $stem = preg_replace('/\.jpg$/', '', basename($photo));
+    @unlink(__DIR__ . '/../uploads/photos/' . basename($photo));
+    foreach (glob(__DIR__ . '/../uploads/originals/' . $stem . '.*') ?: [] as $f) @unlink($f);
 }
 
 function clean_student($in) {

@@ -232,3 +232,4 @@ input[type=file]::file-selector-button{font:inherit;font-weight:600;border:1px s
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .pg svg.card-svg{display:block}
+a.btn{color:var(--ink);text-decoration:none}

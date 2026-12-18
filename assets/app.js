@@ -111,14 +111,15 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     sheet: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    doc: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/>'
   };
   function ic(n) { return '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg></span>'; }
   /* swap the emoji glyphs used in button / heading text for line icons */
-  var EMO = [['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check']];
+  var EMO = [['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check'], ['📄', 'doc']];
   function iconize(root) {
     if (!root.querySelectorAll) return;
-    root.querySelectorAll('button, h3, label, .btn').forEach(function (el) {
+    root.querySelectorAll('button, h2, h3, label, .btn, a.btn').forEach(function (el) {
       for (var i = 0; i < el.childNodes.length; i++) {
         var n = el.childNodes[i];
         if (n.nodeType !== 3) continue;
@@ -132,7 +133,7 @@
       }
     });
   }
-  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { iconize(n); if (n.matches && n.matches('button,h3,label')) iconize(n.parentNode); } }); }); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { iconize(n); if (n.matches && n.matches('button,h2,h3,label')) iconize(n.parentNode); } }); }); }).observe(document.body, { childList: true, subtree: true });
 
   /* ---------- login ---------- */
   function showLogin() {
@@ -232,9 +233,8 @@
       '<select id="fs" aria-label="শাখা"><option value="">সব শাখা</option>' + sections.map(function (c) { return '<option' + (S.fSection === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<select id="ft" aria-label="অবস্থা"><option value="">সব অবস্থা</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="ok">সম্পূর্ণ তথ্য</option></select></div>' +
       '<div class="selbar" id="selbar"><span class="cnt" id="selcnt"></span>' +
-      '<button class="btn ghost" id="selall">সব বাছাই</button><button class="btn ghost" id="selnone">বাছাই বাতিল</button>' +
       '<button class="btn gold" id="pcard">' + ic('card') + 'আইডি কার্ড প্রিন্ট</button><button class="btn" id="ppass">' + ic('photo') + 'পাসপোর্ট ছবি</button>' +
-      '<button class="btn" id="pcopy">' + ic('copy') + 'কপি</button><button class="btn" id="pxls">' + ic('sheet') + 'এক্সেল</button><button class="btn red" id="pdel">' + ic('trash') + 'ডিলিট</button></div>' +
+      '<button class="btn" id="pdl">' + ic('down') + 'ছবি ডাউনলোড</button><button class="btn" id="pcopy">' + ic('copy') + 'কপি</button><button class="btn" id="pxls">' + ic('sheet') + 'এক্সেল</button><button class="btn red" id="pdel">' + ic('trash') + 'ডিলিট</button></div>' +
       '<div id="tbl"></div>';
     document.getElementById('ft').value = S.fStatus;
     var q = document.getElementById('q');
@@ -246,11 +246,10 @@
     m.querySelectorAll('[data-st]').forEach(function (el) { el.onclick = function () { S.fStatus = el.dataset.st; S.fClass = ''; renderStudents(); }; });
     m.querySelectorAll('[data-cl]').forEach(function (el) { el.onclick = function () { S.fClass = el.dataset.cl; S.fStatus = ''; renderStudents(); }; });
     document.getElementById('add').onclick = function () { openEdit(null); };
-    document.getElementById('selall').onclick = function () { filtered().forEach(function (s) { S.sel.add(s.id); }); drawTable(); };
-    document.getElementById('selnone').onclick = function () { S.sel.clear(); drawTable(); };
     document.getElementById('pcard').onclick = function () { openCardPrint(targets()); };
     document.getElementById('ppass').onclick = function () { openPassportPrint(targets()); };
     document.getElementById('pcopy').onclick = function () { copyRows(targets()); };
+    document.getElementById('pdl').onclick = function () { downloadPhotos(targets()); };
     document.getElementById('pxls').onclick = function () { exportExcel(targets()); };
     document.getElementById('pdel').onclick = function () { deleteStudents(selectedList()); };
     drawTable();
@@ -264,12 +263,12 @@
     var cnt = document.getElementById('selcnt');
     cnt.textContent = S.sel.size ? toBn(S.sel.size) + ' জন বাছাই করা হয়েছে' : 'তালিকার ' + toBn(list.length) + ' জনের জন্য';
     document.getElementById('selbar').classList.toggle('has', S.sel.size > 0);
-    document.getElementById('selnone').style.display = S.sel.size ? '' : 'none';
     document.getElementById('pdel').disabled = !S.sel.size;
-    var cols = [['', ''], ['photo', 'ছবি'], ['student_id', 'আইডি'], ['name_bn', 'নাম'], ['father', 'পিতার নাম'], ['class', 'শ্রেণি'], ['section', 'শাখা'], ['roll', 'রোল'], ['mobile', 'মোবাইল'], ['', 'অবস্থা'], ['', '']];
+    var cols = [['', ''], ['', ''], ['photo', 'ছবি'], ['student_id', 'আইডি'], ['name_bn', 'নাম'], ['father', 'পিতার নাম'], ['class', 'শ্রেণি'], ['section', 'শাখা'], ['roll', 'রোল'], ['mobile', 'মোবাইল'], ['', 'অবস্থা'], ['', '']];
     if (!list.length) { document.getElementById('tbl').innerHTML = '<div class="empty">কোনো শিক্ষার্থী পাওয়া যায়নি</div>'; return; }
     var h = '<table class="list"><thead><tr>' + cols.map(function (c, i) {
-      if (i === 0) return '<th style="width:30px"><input type="checkbox" id="ckall"></th>';
+      if (i === 0) return '<th style="width:30px"><input type="checkbox" id="ckall" aria-label="তালিকার সবাই"></th>';
+      if (i === 1) return '<th style="width:96px"></th>';
       var arrow = S.sort === c[0] ? (S.sortDir > 0 ? ' ▲' : ' ▼') : '';
       return '<th data-sort="' + c[0] + '">' + c[1] + arrow + '</th>';
     }).join('') + '</tr></thead><tbody>';
@@ -277,6 +276,7 @@
       var p = photoUrl(s);
       h += '<tr data-id="' + s.id + '" class="' + (S.sel.has(s.id) ? 'sel' : '') + '">' +
         '<td><input type="checkbox" class="ck"' + (S.sel.has(s.id) ? ' checked' : '') + '></td>' +
+        '<td><button class="btn sm cert" data-act="cert" title="প্রত্যয়নপত্র তৈরি করুন">' + ic('doc') + 'প্রত্যয়ন</button></td>' +
         '<td>' + (p ? '<img class="th" loading="lazy" src="' + p + '">' : '<div class="noimg">ছবি<br>নেই</div>') + '</td>' +
         '<td class="id">' + esc(s.student_id || '—') + '</td>' +
         '<td class="nm"><b>' + esc(s.name_bn) + '</b><small>' + esc(s.name_en) + '</small></td>' +
@@ -302,13 +302,17 @@
       if (e.target.classList.contains('ck')) { e.target.checked ? S.sel.add(s.id) : S.sel.delete(s.id); tr.classList.toggle('sel', e.target.checked); drawTableCount(); return; }
       if (act && act.dataset.act === 'view') return openView(s);
       if (act && act.dataset.act === 'copy') return copyOne(s);
-      openEdit(s);
+      if (act && act.dataset.act === 'edit') return openEdit(s);
+      if (act && act.dataset.act === 'cert') return openCertificate(s);
+      if (act) return;
+      // clicking anywhere else on the row selects / unselects it
+      var ck = tr.querySelector('.ck'); ck.checked = !ck.checked;
+      ck.checked ? S.sel.add(s.id) : S.sel.delete(s.id); tr.classList.toggle('sel', ck.checked); drawTableCount();
     };
   }
   function drawTableCount() {
     document.getElementById('selcnt').textContent = S.sel.size ? toBn(S.sel.size) + ' জন বাছাই করা হয়েছে' : 'তালিকার ' + toBn(filtered().length) + ' জনের জন্য';
     document.getElementById('selbar').classList.toggle('has', S.sel.size > 0);
-    document.getElementById('selnone').style.display = S.sel.size ? '' : 'none';
     document.getElementById('pdel').disabled = !S.sel.size;
   }
 
@@ -360,7 +364,14 @@
     ['class', 'শ্রেণি *', 'class'], ['section', 'শাখা'],
     ['roll', 'রোল'], ['mobile', 'অভিভাবকের মোবাইল'],
     ['session', 'শিক্ষাবর্ষ'], ['blood_group', 'রক্তের গ্রুপ', 'blood'],
+    ['gender', 'ছাত্র / ছাত্রী', 'gender'], ['village', 'গ্রাম'],
+    ['ward', 'ওয়ার্ড নং'], ['post_office', 'ডাকঘর (কোডসহ, যেমন নুরাবাদ - ৮৩৪০)'],
+    ['upazila', 'উপজেলা'], ['district', 'জেলা']
   ];
+  function genderOf(s) {
+    if (s.gender) return s.gender;
+    return /^\s*(মোসা|মোছা|মোসাম্মত|মোছাম্মৎ|মিস|মিসেস|কুমারী|Mst|Mosa|Most)/i.test(s.name_bn || s.name_en || '') ? 'ছাত্রী' : 'ছাত্র';
+  }
   function openEdit(s) {
     var isNew = !s;
     s = s || { session: S.settings.default_session, needs_check: 0, id_manual: 0 };
@@ -370,6 +381,9 @@
       if (fd[2] === 'class') {
         var cl = classList(); if (v && cl.indexOf(v) < 0) cl.push(v);
         f += '<label>' + fd[1] + '<select name="class"><option value="">— বাছাই করুন —</option>' + cl.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>';
+      } else if (fd[2] === 'gender') {
+        var gv = v || (isNew ? '' : genderOf(s));
+        f += '<label>' + fd[1] + '<select name="gender"><option value=""></option>' + ['ছাত্র', 'ছাত্রী'].map(function (b) { return '<option' + (b === gv ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>';
       } else if (fd[2] === 'blood') {
         f += '<label>' + fd[1] + '<select name="blood_group">' + ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(function (b) { return '<option' + (b === v ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>';
       } else f += '<label>' + fd[1] + '<input name="' + fd[0] + '" value="' + esc(v) + '"></label>';
@@ -380,7 +394,7 @@
       '<label class="chk full"><input type="checkbox" name="needs_check"' + (s.needs_check == 1 ? ' checked' : '') + '> তথ্য যাচাই দরকার (যাচাই হলে টিক তুলে দিন)</label></div>';
     var right = '<div><div class="preview-card" id="pv"></div><div class="photo-box">' +
       '<img id="pimg" src="' + (photoUrl(s) || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') + '"><div><input type="file" id="pfile" accept="image/*" style="display:none">' +
-      '<button class="btn" id="pbtn">📷 ছবি ' + (s.photo ? 'বদলান' : 'দিন') + '</button><div style="font-size:12px;color:var(--mut);margin-top:4px">নীল ব্যাকগ্রাউন্ড, পাসপোর্ট সাইজ</div></div></div></div>';
+      '<button class="btn" id="pbtn">📷 ছবি ' + (s.photo ? 'বদলান' : 'দিন') + '</button>' + (s.photo ? ' <a class="btn" style="text-decoration:none;margin-top:6px" href="' + hiresUrl(s) + '&dl=1">⬇ ডাউনলোড</a>' : '') + '<div style="font-size:12px;color:var(--mut);margin-top:4px">নীল ব্যাকগ্রাউন্ড, পাসপোর্ট সাইজ</div></div></div></div>';
     var bg = modal('<h2>' + (isNew ? 'নতুন শিক্ষার্থী' : 'তথ্য এডিট — ' + esc(s.name_bn)) + '</h2><div class="edit-grid">' + f + right + '</div>' +
       '<div class="foot">' + (isNew ? '' : '<button class="btn red" data-x="del" style="margin-right:auto">🗑 ডিলিট</button>') +
       '<button class="btn" data-x="close">বাতিল</button><button class="btn pri" data-x="save">✔ সেভ করুন</button></div>', true);
@@ -452,7 +466,8 @@
   var XCOLS = [
     ['excel_serial', 'ক্রমিক'], ['student_id', 'স্টুডেন্ট আইডি'], ['class_serial', 'শ্রেণি ক্রমিক'], ['name_bn', 'শিক্ষার্থীর নাম (বাংলা)'], ['name_en', 'Student Name (English)'],
     ['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['class', 'শ্রেণি'], ['section', 'শাখা'], ['roll', 'রোল'], ['mobile', 'অভিভাবকের মোবাইল'],
-    ['session', 'শিক্ষাবর্ষ'], ['blood_group', 'রক্তের গ্রুপ'], ['photo_src', 'ছবির ফাইল'], ['remarks', 'মন্তব্য'], ['needs_check', 'যাচাই দরকার']
+    ['session', 'শিক্ষাবর্ষ'], ['blood_group', 'রক্তের গ্রুপ'], ['gender', 'ছাত্র/ছাত্রী'], ['village', 'গ্রাম'], ['ward', 'ওয়ার্ড'], ['post_office', 'ডাকঘর'], ['upazila', 'উপজেলা'], ['district', 'জেলা'],
+    ['photo_src', 'ছবির ফাইল'], ['remarks', 'মন্তব্য'], ['needs_check', 'যাচাই দরকার']
   ];
   function copyText(t, n) {
     (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(t) : Promise.reject()).catch(function () {
@@ -551,36 +566,204 @@
     runPrint(css, html, list.map(photoUrl).concat([cfg.logo, cfg.signature, S.settings.qr, 'assets/bismillah.png']));
   }
 
+  /* ---------- passport photos: paper-aware packing with rotation ---------- */
+  var PAPERS = { '4R': [101.6, 152.4, '4R ফটো পেপার (4 × 6 ইঞ্চি)'], '3R': [88.9, 127, '3R ফটো পেপার (3.5 × 5 ইঞ্চি)'], '5R': [127, 177.8, '5R ফটো পেপার (5 × 7 ইঞ্চি)'], 'A4': [210, 297, 'A4 (210 × 297 মিমি)'] };
+  function hiresUrl(s) { return 'api.php?a=photo_file&id=' + s.id + '&v=' + encodeURIComponent(s.photo || ''); }
+  /* Row packing, top-down so the unused part of the sheet stays in one piece:
+     full rows of upright photos; a short remainder (that fits) goes in one row of photos turned
+     90° (head to the left), which takes less paper height. Returns pages of rows. */
+  function packRows(n, AW, AH, w, h, g) {
+    var cu = Math.max(1, Math.floor((AW + g + 1e-6) / (w + g))), cr = Math.floor((AW + g + 1e-6) / (h + g));
+    var pages = [], rows = [], y = 0, left = n;
+    function push(cnt, rot) { var iw = rot ? h : w, ih = rot ? w : h; rows.push({ y: y, n: cnt, rot: rot, iw: iw, ih: ih }); y += ih + g; left -= cnt; }
+    while (left > 0) {
+      var room = AH - y + 1e-6;
+      if (left >= cu && room >= h) push(cu, false);
+      else if (left < cu && cr >= 1 && left <= cr && room >= w) push(left, true);
+      else if (room >= h) push(Math.min(left, cu), false);
+      else if (cr >= 1 && room >= w) push(Math.min(left, cr), true);
+      else if (!rows.length) { push(Math.min(left, cu), false); } // photo larger than paper: still emit
+      else { pages.push(rows); rows = []; y = 0; }
+    }
+    if (rows.length) pages.push(rows);
+    return { pages: pages, cu: cu, cr: cr };
+  }
+  var PP_KEY = 'cmam_passport_opts';
   function openPassportPrint(list) {
     if (!list.length) return toast('কোনো শিক্ষার্থী নেই');
     var withPhoto = list.filter(function (s) { return s.photo; });
-    var bg = modal('<h2>🖼 পাসপোর্ট ছবি প্রিন্ট (40 × 50 মিমি)</h2><p>' + withPhoto.length + ' জনের ছবি আছে' + (withPhoto.length < list.length ? ', ' + (list.length - withPhoto.length) + ' জনের ছবি নেই (বাদ যাবে)' : '') + '।</p>' +
-      '<div class="form" style="grid-template-columns:1fr 1fr"><label>প্রতি জনের কপি<input type="number" name="copies" value="1" min="1" max="20"></label>' +
-      '<label>সাইজ (মিমি)<select name="size"><option value="40x50" selected>40 × 50</option><option value="35x45">35 × 45</option><option value="30x40">30 × 40</option><option value="25x30">25 × 30 (স্ট্যাম্প)</option></select></label>' +
-      '<label class="chk full"><input type="checkbox" name="cap"> ছবির নিচে নাম ও রোল লিখবে</label></div>' +
-      '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn gold" data-x="go">🖨 প্রিন্ট (A4)</button></div>');
-    bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
-    bg.querySelector('[data-x=go]').onclick = function () {
-      var copies = Math.max(1, +bg.querySelector('[name=copies]').value || 1);
-      var sz = bg.querySelector('[name=size]').value.split('x').map(Number);
-      var cap = bg.querySelector('[name=cap]').checked;
-      bg.remove();
-      var pw = sz[0], ph = sz[1], gap = 4, capH = cap ? 6 : 0;
-      var cols = Math.floor((210 - 16 + gap) / (pw + gap)), rows = Math.floor((297 - 16 + gap) / (ph + capH + gap));
-      var per = cols * rows;
-      var L = (210 - (cols * pw + (cols - 1) * gap)) / 2, T = (297 - (rows * (ph + capH) + (rows - 1) * gap)) / 2;
-      var items = [];
-      withPhoto.forEach(function (s) { for (var k = 0; k < copies; k++) items.push(s); });
-      var html = '';
-      for (var p = 0; p < items.length; p += per) {
-        html += '<div class="pg">' + items.slice(p, p + per).map(function (s, i) {
-          var c = i % cols, r = Math.floor(i / cols);
-          return '<div class="pp" style="left:' + (L + c * (pw + gap)) + 'mm;top:' + (T + r * (ph + capH + gap)) + 'mm"><img src="' + photoUrl(s) + '">' +
-            (cap ? '<div class="cap">' + esc(s.name_bn) + (s.roll ? ' — রোল ' + esc(s.roll) : '') + '</div>' : '') + '</div>';
+    var o = Object.assign({ paper: 'A4', copies: 5, size: '40x50', margin: 3.175, gap: 0.8, perPage: false, cap: false }, JSON.parse(localStorage.getItem('cmam_passport_opts2') || '{}'));
+    var bg = modal('<h2>🖼 পাসপোর্ট ছবি প্রিন্ট</h2><p>' + toBn(withPhoto.length) + ' জনের ছবি আছে' + (withPhoto.length < list.length ? ', ' + toBn(list.length - withPhoto.length) + ' জনের ছবি নেই, তারা বাদ যাবে' : '') + '। আসল ছবি থেকে পূর্ণ মানে প্রিন্ট হবে।</p>' +
+      '<div class="edit-grid" style="grid-template-columns:1fr 260px"><div class="form">' +
+      '<label class="full">পেপার<select name="paper">' + Object.keys(PAPERS).map(function (k) { return '<option value="' + k + '"' + (o.paper === k ? ' selected' : '') + '>' + PAPERS[k][2] + '</option>'; }).join('') + '</select></label>' +
+      '<label>ছবির সাইজ (মিমি)<select name="size">' + ['40x50', '35x45', '30x40', '25x30'].map(function (v) { return '<option' + (o.size === v ? ' selected' : '') + ' value="' + v + '">' + v.replace('x', ' × ') + '</option>'; }).join('') + '</select></label>' +
+      '<label>প্রতি জনের কপি<input type="number" name="copies" min="1" max="60" value="' + o.copies + '"></label>' +
+      '<label>পেজ মার্জিন (মিমি, 0.125 ইঞ্চি = 3.175)<input type="number" name="margin" step="0.025" min="0" max="25" value="' + o.margin + '"></label>' +
+      '<label>ছবির মাঝে ফাঁক (মিমি)<input type="number" name="gap" step="0.5" min="0" max="10" value="' + o.gap + '"></label>' +
+      '<label class="chk full"><input type="checkbox" name="perPage"' + (o.perPage ? ' checked' : '') + '> প্রতি শিক্ষার্থীর ছবি আলাদা পেপারে</label>' +
+      '<label class="chk full"><input type="checkbox" name="cap"' + (o.cap ? ' checked' : '') + '> ছবির নিচে নাম ও রোল লিখবে</label></div>' +
+      '<div><div id="ppv" style="background:#e9eeeb;border-radius:12px;padding:14px;display:grid;place-items:center;min-height:300px"></div><p class="help" id="ppinfo" style="text-align:center;margin-top:8px"></p></div></div>' +
+      '<p class="help">প্রিন্ট ডায়ালগে পেপার সাইজ একই রাখুন, Margins: None আর Scale: 100% দিন।</p>' +
+      '<div class="foot"><button class="btn" data-x="dl">⬇ ছবি ডাউনলোড</button><span style="flex:1"></span><button class="btn" data-x="no">বাতিল</button><button class="btn gold" data-x="go">🖨 প্রিন্ট</button></div>', true);
+    bg.querySelector('.modal').style.width = 'min(860px,100%)';
+    function read() {
+      var q = function (n) { return bg.querySelector('[name=' + n + ']'); };
+      o = { paper: q('paper').value, copies: Math.max(1, +q('copies').value || 1), size: q('size').value, margin: Math.max(0, +q('margin').value || 0), gap: Math.max(0, +q('gap').value || 0), perPage: q('perPage').checked, cap: q('cap').checked };
+      localStorage.setItem('cmam_passport_opts2', JSON.stringify(o));
+      var P = PAPERS[o.paper], sz = o.size.split('x').map(Number), m = o.margin, capH = o.cap ? 5 : 0;
+      return { P: P, m: m, AW: P[0] - 2 * m, AH: P[1] - 2 * m, w: sz[0], h: sz[1], capH: capH };
+    }
+    /* list of pages; each page = array of {s, x, y, rot} in mm from the paper's corner */
+    function pages(L) {
+      var groups = o.perPage ? withPhoto.map(function (s) { var a = []; for (var k = 0; k < o.copies; k++) a.push(s); return a; })
+        : [withPhoto.reduce(function (a, s) { for (var k = 0; k < o.copies; k++) a.push(s); return a; }, [])];
+      var out = [];
+      groups.forEach(function (items) {
+        if (!items.length) return;
+        var R = packRows(items.length, L.AW, L.AH, L.w, L.h + L.capH, o.gap), idx = 0;
+        L.cu = R.cu; L.cr = R.cr;
+        R.pages.forEach(function (rows) {
+          var pg = [];
+          rows.forEach(function (r) {
+            var rowW = r.n * r.iw + (r.n - 1) * o.gap, x0 = L.m + (L.AW - rowW) / 2;
+            for (var c = 0; c < r.n; c++) pg.push({ s: items[idx++], x: x0 + c * (r.iw + o.gap), y: L.m + r.y, rot: r.rot });
+          });
+          out.push(pg);
+        });
+      });
+      return out;
+    }
+    function pageHtml(L, pg, scale, preview) {
+      var u = preview ? 'px' : 'mm', k = preview ? scale : 1, bw = L.w * k, bh = (L.h + L.capH) * k;
+      return '<div class="pg" style="position:relative;width:' + L.P[0] * k + u + ';height:' + L.P[1] * k + u + ';background:#fff' + (preview ? ';box-shadow:0 2px 10px rgba(0,0,0,.18)' : '') + '">' +
+        (preview ? '<div style="position:absolute;left:' + L.m * k + 'px;top:' + L.m * k + 'px;right:' + L.m * k + 'px;bottom:' + L.m * k + 'px;outline:1px dashed #c9d3cc"></div>' : '') +
+        pg.map(function (it) {
+          var s = it.s;
+          var inner = '<img src="' + (preview ? photoUrl(s) : hiresUrl(s)) + '" style="display:block;width:' + L.w * k + u + ';height:' + L.h * k + u + ';object-fit:cover;outline:' + (preview ? '1px' : '.1mm') + ' solid #bbb">' +
+            (L.capH ? '<div style="height:' + L.capH * k + u + ';line-height:' + L.capH * k + u + ';font:' + (preview ? 7 * scale / 3.78 + 'px' : '6.5pt') + ' \'Hind Siliguri\';text-align:center;white-space:nowrap;overflow:hidden">' + esc(s.name_bn) + (s.roll ? ', রোল ' + esc(s.roll) : '') + '</div>' : '');
+          var tf = it.rot ? 'transform-origin:0 0;transform:translateY(' + bw + u + ') rotate(-90deg);' : '';
+          return '<div style="position:absolute;left:' + it.x * k + u + ';top:' + it.y * k + u + ';width:' + bw + u + ';height:' + bh + u + ';' + tf + '">' + inner + '</div>';
         }).join('') + '</div>';
-      }
-      var css = '@page{size:210mm 297mm;margin:0} .pg{width:210mm;height:297mm} .pp{position:absolute;width:' + pw + 'mm} .pp img{display:block;width:' + pw + 'mm;height:' + ph + 'mm;object-fit:cover;outline:.15mm solid #bbb} .pp .cap{font-family:"Hind Siliguri";font-size:7pt;text-align:center;height:' + capH + 'mm;line-height:' + capH + 'mm;white-space:nowrap;overflow:hidden}';
-      runPrint(css, html, withPhoto.map(photoUrl));
+    }
+    function preview() {
+      var L = read(), pg = pages(L), sc = Math.min(230 / L.P[0], 320 / L.P[1]);
+      document.getElementById('ppv').innerHTML = pg.length ? pageHtml(L, pg[0], sc, true) : '<span class="help">ছবি নেই</span>';
+      document.getElementById('ppinfo').textContent = 'এক সারিতে ' + toBn(L.cu || 0) + 'টি সোজা বা ' + toBn(L.cr || 0) + 'টি ঘোরানো ছবি। মোট ' + toBn(pg.length) + ' পেপার লাগবে';
+    }
+    bg.querySelectorAll('input,select').forEach(function (el) { el.addEventListener('input', preview); el.addEventListener('change', preview); });
+    preview();
+    bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+    bg.querySelector('[data-x=dl]').onclick = function () { downloadPhotos(withPhoto); };
+    bg.querySelector('[data-x=go]').onclick = function () {
+      var L = read(), pg = pages(L);
+      if (!pg.length) return toast('ছবি নেই');
+      bg.remove();
+      var css = '@page{size:' + L.P[0] + 'mm ' + L.P[1] + 'mm;margin:0} .pg img{image-rendering:auto}';
+      runPrint(css, pg.map(function (c) { return pageHtml(L, c, 1, false); }).join(''), withPhoto.map(hiresUrl));
+    };
+  }
+
+  /* ---------- photo download (single file, or a .zip for many) ---------- */
+  var CRC_T = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function makeZip(files) { // store-only zip; photos are already compressed
+    var parts = [], cen = [], off = 0, enc = new TextEncoder();
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), d = f.data, crc = crc32(d), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, d);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), nm);
+      off += 30 + nm.length + d.length;
+    });
+    var cs = cen.reduce(function (a, x) { return a + x.length; }, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/zip' });
+  }
+  function saveBlob(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  function downloadPhotos(list) {
+    list = list.filter(function (s) { return s.photo; });
+    if (!list.length) return toast('ছবি নেই');
+    if (list.length === 1) { var a = document.createElement('a'); a.href = hiresUrl(list[0]) + '&dl=1'; document.body.appendChild(a); a.click(); a.remove(); return; }
+    toast('ছবি জোগাড় হচ্ছে… ' + toBn(list.length) + ' জন', 3000);
+    var used = {}, files = [], i = 0;
+    function next() {
+      if (i >= list.length) { saveBlob(makeZip(files), 'passport_photos_' + new Date().toISOString().slice(0, 10) + '.zip'); return toast(toBn(files.length) + 'টি ছবি ডাউনলোড হয়েছে ✔'); }
+      var s = list[i++];
+      fetch(hiresUrl(s), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; var ct = r.headers.get('content-type') || ''; return r.arrayBuffer().then(function (b) { return [b, ct]; }); }).then(function (res) {
+        var ext = /png/.test(res[1]) ? 'png' : /webp/.test(res[1]) ? 'webp' : 'jpg';
+        var base = (s.student_id || 'st' + s.id) + '_' + String(s.name_en || 'student').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+        var nm = base, n = 2; while (used[nm]) nm = base + '_' + n++; used[nm] = 1;
+        files.push({ name: (s['class'] ? String(s['class']).replace(/[\\/:*?"<>|]/g, '') + '/' : '') + nm + '.' + ext, data: new Uint8Array(res[0]) });
+      }).catch(function () { }).then(next);
+    }
+    next();
+  }
+
+
+  /* ---------- প্রত্যয়নপত্র (certificate) on the madrasa pad ---------- */
+  function bnDate(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return toBn(p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear()); }
+  function certText(tpl, s) {
+    var blank = '<span class="blank">............</span>';
+    var map = {
+      'নাম': s.name_bn || s.name_en, 'পিতা': s.father, 'মাতা': s.mother, 'গ্রাম': s.village, 'ওয়ার্ড': s.ward ? toBn(s.ward) : '',
+      'ডাকঘর': s.post_office, 'উপজেলা': s.upazila, 'জেলা': s.district, 'শ্রেণি': s['class'], 'রোল': s.roll ? toBn(s.roll) : '',
+      'সে': 'সে', 'তার': 'তাহার', 'আইডি': s.student_id, 'শাখা': s.section
+    };
+    return esc(tpl || '').replace(/\{([^}]+)\}/g, function (m, k) { var v = map[k]; return v == null || String(v).trim() === '' ? blank : '<b>' + esc(v) + '</b>'; });
+  }
+  function certPage(s, st) {
+    var logo = st.logo || 'uploads/assets/logo_cmam.png', ph = s.photo ? hiresUrl(s) : '';
+    return '<div class="cert-page">' +
+      '<div class="c-bism">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>' +
+      '<div class="c-head"><img class="c-logo" src="' + esc(logo) + '" alt=""><div class="c-titles">' +
+      '<div class="c-bn">' + esc(st.name1 + ' ' + st.name2) + '</div><div class="c-en">' + esc(st.pad_name_en || '') + '</div>' +
+      '<div class="c-estd">' + esc(st.pad_estd || '') + '</div><div class="c-addr">' + esc(st.pad_address || '') + '</div><div class="c-contact">' + esc(st.pad_contact || '') + '</div></div></div>' +
+      '<div class="c-rule"></div>' +
+      '<div class="c-meta"><span>স্মারকঃ <span class="c-edit" contenteditable="true"></span></span><span>তারিখঃ <span class="c-edit" contenteditable="true">' + bnDate(new Date()) + '</span></span></div>' +
+      (ph ? '<div class="c-photo"><img src="' + ph + '" alt=""></div>' : '<div class="c-photo c-nophoto">ছবি</div>') +
+      '<div class="c-title">প্রত্যয়নপত্র</div>' +
+      '<div class="c-body c-edit" contenteditable="true">' + certText(st.cert_body, s) + '</div>' +
+      '<div class="c-wish c-edit" contenteditable="true">' + certText(st.cert_wish, s) + '</div>' +
+      '<div class="c-sign">' + (st.signature ? '<img src="' + esc(st.signature) + '" alt="">' : '<div style="height:16mm"></div>') +
+      '<div class="c-sline"></div><b>' + esc(st.principal || 'অধ্যক্ষ') + '</b><div>' + esc(st.name1 + ' ' + st.name2) + '</div><div>' + esc(st.pad_sign_place || '') + '</div></div>' +
+      '</div>';
+  }
+  var CERT_CSS = '.cert-page{position:relative;width:210mm;height:297mm;box-sizing:border-box;padding:12mm 16mm 14mm;background:#fff;color:#111;font-family:SolaimanLipi,"Hind Siliguri",sans-serif;overflow:hidden}' +
+    '.c-bism{text-align:center;font:700 17pt Amiri,serif;direction:rtl;margin-bottom:1mm}' +
+    '.c-head{display:flex;align-items:center;gap:4mm}.c-logo{width:30mm;height:27mm;object-fit:contain;flex:none}' +
+    '.c-titles{flex:1;text-align:center;padding-right:16mm}.c-bn{font:900 27pt "Noto Serif Bengali",SolaimanLipi,serif;line-height:1.15;color:#111}' +
+    '.c-en{font:700 15pt "Times New Roman",Times,serif;letter-spacing:.2pt;margin-top:.5mm;white-space:nowrap}.c-estd{font-size:12pt;font-weight:700;margin-top:.5mm}' +
+    '.c-addr{font-size:10.5pt;margin-top:.8mm}.c-contact{font:700 10.5pt "Times New Roman",Times,serif;margin-top:.3mm}' +
+    '.c-rule{margin:3mm 0 3mm;border-top:1.4pt solid #111;border-bottom:.5pt solid #111;height:1mm}' +
+    '.c-meta{display:flex;justify-content:space-between;font-size:13pt;padding:0 6mm}.c-meta .c-edit{display:inline-block;min-width:32mm}' +
+    '.c-photo{position:absolute;right:16mm;top:84mm;width:30mm;height:38mm;border:.4mm solid #333;overflow:hidden;background:#f3f3f3}' +
+    '.c-photo img{width:100%;height:100%;object-fit:cover;display:block}.c-nophoto{display:grid;place-items:center;color:#999;font-size:11pt}' +
+    '.c-title{text-align:center;font-size:24pt;font-weight:700;text-decoration:underline;text-underline-offset:2.2mm;margin:30mm 0 10mm}' +
+    '.c-body{font-size:14.5pt;line-height:2.05;text-align:justify}.c-body b,.c-wish b{font-weight:700}' +
+    '.c-wish{font-size:14.5pt;line-height:2;margin-top:4mm}.blank{letter-spacing:1px;color:#555}' +
+    '.c-sign{position:absolute;right:20mm;bottom:30mm;width:78mm;text-align:center;font-size:13pt;line-height:1.6}' +
+    '.c-sign img{height:16mm;max-width:60mm;object-fit:contain;display:block;margin:0 auto -1mm}.c-sign .c-sline{border-top:.3mm solid #444;width:52mm;margin:0 auto 1mm}' +
+    '.c-edit{outline:none}.cert-wrap .c-edit:hover{background:#fffbe6}.cert-wrap .c-edit:focus{background:#fff6cc}';
+  function openCertificate(s) {
+    var st = S.settings;
+    var miss = [['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['village', 'গ্রাম'], ['post_office', 'ডাকঘর'], ['upazila', 'উপজেলা'], ['district', 'জেলা'], ['roll', 'রোল']].filter(function (f) { return !String(s[f[0]] || '').trim(); }).map(function (f) { return f[1]; });
+    var bg = modal('<h2>📄 প্রত্যয়নপত্র: ' + esc(s.name_bn) + '</h2>' +
+      (miss.length ? '<div class="warnbox">' + esc(miss.join(', ')) + ' দেওয়া নেই, তাই ফাঁকা (......) আছে। নিচের পাতায় ক্লিক করে সরাসরি লিখতে পারেন, অথবা <a href="#" data-x="edit">শিক্ষার্থীর তথ্যে</a> যোগ করে আবার খুলুন।</div>' : '<p class="help">লেখার যেকোনো জায়গায় ক্লিক করে বদলাতে পারেন। প্রিন্টে শুধু পাতাটা আসবে।</p>') +
+      '<div class="cert-wrap" style="background:#e9eeeb;border-radius:14px;padding:18px;overflow:auto;max-height:70vh"><div class="cert-scale" style="width:' + 210 * 0.62 * 3.7795 + 'px;height:' + 297 * 0.62 * 3.7795 + 'px;margin:0 auto"><div style="transform:scale(.62);transform-origin:0 0;box-shadow:0 4px 18px rgba(0,0,0,.18)">' + certPage(s, st) + '</div></div></div>' +
+      '<div class="foot"><button class="btn" data-x="no">বন্ধ</button><button class="btn gold" data-x="go">🖨 প্রিন্ট (A4)</button></div>', true);
+    var style = document.getElementById('cert-style');
+    if (!style) { style = document.createElement('style'); style.id = 'cert-style'; style.textContent = CERT_CSS; document.head.appendChild(style); }
+    bg.querySelector('.modal').style.width = 'min(980px,100%)';
+    bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+    var ed = bg.querySelector('[data-x=edit]'); if (ed) ed.onclick = function (e) { e.preventDefault(); bg.remove(); openEdit(s); };
+    bg.querySelector('[data-x=go]').onclick = function () {
+      var page = bg.querySelector('.cert-page').cloneNode(true);
+      page.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
+      page.querySelectorAll('.blank').forEach(function (el) { el.style.color = '#111'; });
+      var imgs = Array.prototype.map.call(page.querySelectorAll('img'), function (i) { return i.getAttribute('src'); });
+      runPrint('@page{size:210mm 297mm;margin:0}' + CERT_CSS, page.outerHTML, imgs);
     };
   }
 
@@ -617,7 +800,7 @@
   var HMAP = [
     ['excel_serial', /^ক্রমিক$/], ['student_id', /আইডি|student\s*id/i], ['class_serial', /শ্রেণি\s*ক্রমিক/], ['name_en', /english|ইংরেজি/i], ['name_bn', /নাম/],
     ['father', /পিতা/], ['mother', /মাতা/], ['class', /^শ্রেণি/], ['section', /শাখা/], ['roll', /রোল/], ['mobile', /মোবাইল|mobile/i],
-    ['session', /সেশন|শিক্ষাবর্ষ/], ['blood_group', /রক্ত/], ['photo_src', /photoshop|ছবির ফাইল/i], ['photo_src2', /gemini/i], ['photo_src3', /পাসপোর্ট/], ['remarks', /মন্তব্য/], ['needs_check', /যাচাই দরকার/]
+    ['session', /সেশন|শিক্ষাবর্ষ/], ['blood_group', /রক্ত/], ['photo_src', /photoshop|ছবির ফাইল/i], ['photo_src2', /gemini/i], ['photo_src3', /পাসপোর্ট/], ['gender', /ছাত্র\/ছাত্রী|লিঙ্গ/], ['village', /গ্রাম/], ['ward', /ওয়ার্ড/], ['post_office', /ডাকঘর/], ['upazila', /উপজেলা/], ['district', /জেলা/], ['remarks', /মন্তব্য/], ['needs_check', /যাচাই দরকার/]
   ];
   function parseSheet(wb) {
     var ws = wb.Sheets[wb.SheetNames[0]];
@@ -715,7 +898,7 @@
   /* ---------- settings ---------- */
   var SET_FIELDS = [
     ['card_title', 'কার্ডের শিরোনাম'], ['name1', 'প্রতিষ্ঠানের নাম (১ম লাইন)'], ['name2', 'প্রতিষ্ঠানের নাম (২য় লাইন)'], ['address', 'ঠিকানা'], ['slogan', 'সামনের নিচের স্লোগান'],
-    ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
+    ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['pad_name_en', 'প্যাড: ইংরেজি নাম'], ['pad_estd', 'প্যাড: স্থাপিত'], ['pad_address', 'প্যাড: ঠিকানা লাইন'], ['pad_contact', 'প্যাড: ইমেইল ও মোবাইল'], ['pad_sign_place', 'প্রত্যয়নে স্বাক্ষরের নিচে ঠিকানা'], ['cert_body', 'প্রত্যয়নপত্রের লেখা ({নাম}, {পিতা}, {মাতা}, {গ্রাম}, {ওয়ার্ড}, {ডাকঘর}, {উপজেলা}, {জেলা}, {শ্রেণি}, {রোল}, {সে}, {তার})'], ['cert_wish', 'প্রত্যয়নের শেষ লাইন'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
     ['notice1', 'নোটিশ (১ম লাইন)'], ['notice2', 'নোটিশ (২য় লাইন)'], ['principal', 'স্বাক্ষরের নিচে পদবি'], ['default_session', 'ডিফল্ট শিক্ষাবর্ষ'], ['qr_text', 'QR কোড: খালি রাখলে মাদ্রাসার নাম, ঠিকানা, ফোন, ইমেইল, ওয়েব দিয়ে কন্টাক্ট কার্ড হবে; চাইলে অন্য লেখা/লিংক দিন']
   ];
   function renderSettings() {

@@ -22,7 +22,7 @@ function dash_stats() {
     $b = function_exists('backup_list') ? backup_list() : [];
     $out['last_backup'] = $b ? $b[0]['at'] : '';
     try { $out['logs'] = $pdo->query('SELECT at, username, action, target FROM logs ORDER BY id DESC LIMIT 6')->fetchAll(); } catch (Throwable $e) { $out['logs'] = []; }
-    try { $out['dup_pairs'] = count(dup_list()); } catch (Throwable $e) { $out['dup_pairs'] = 0; }
+    try { $out['dup_pairs'] = dup_count_cached(); } catch (Throwable $e) { $out['dup_pairs'] = 0; }
     $out['default_password'] = function_exists('any_default_password') && is_admin() && any_default_password();
     return $out;
 }

@@ -7,6 +7,7 @@ const REG_DIR = __DIR__ . '/../data/reg_import/';
 const REG_PHOTO_DIR = __DIR__ . '/../uploads/reg/';
 
 function ensure_reg_schema() {
+    if (schema_ok()) return;
     $pdo = db();
     $mysql = cfg()['driver'] === 'mysql';
     $pk = $mysql ? 'INT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
@@ -144,6 +145,8 @@ function reg_apply($pid, $action, $sid = 0, $opts = []) {
         return ['status' => 'matched', 'student' => get_student($id)];
     }
     if ($action === 'new') {
+        $dup = db()->prepare('SELECT student_id, name_bn FROM students WHERE reg_no=? LIMIT 1'); $dup->execute([$r['reg_no']]);
+        if ($x = $dup->fetch()) throw new RuntimeException('রেজি. ' . $r['reg_no'] . ' আগেই আছে: ' . trim($x['student_id'] . ' ' . $x['name_bn']));
         $n = $base + [
             'name_bn' => $r['name_bn'], 'father' => $r['father_bn'], 'mother' => $r['mother_bn'],
             'class' => $r['class_new'], 'session' => card_settings()['default_session'],

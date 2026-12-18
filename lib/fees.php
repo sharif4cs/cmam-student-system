@@ -3,6 +3,7 @@
 require_once __DIR__ . '/results.php';
 
 function ensure_fee_schema() {
+    if (schema_ok()) return;
     static $done = false;
     if ($done) return; $done = true;
     $mysql = cfg()['driver'] === 'mysql';
@@ -24,8 +25,9 @@ function fee_pay($in) {
     if (!$items) throw new RuntimeException('টাকার পরিমাণ দিন');
     $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $in['date'] ?? '') ? $in['date'] : date('Y-m-d');
     $pdo = db();
+    counter_init('receipt', 'SELECT COALESCE(MAX(receipt_no),0) FROM payments');
     $pdo->beginTransaction();
-    $no = (int)$pdo->query('SELECT COALESCE(MAX(receipt_no),0) FROM payments')->fetchColumn() + 1;
+    $no = next_counter('receipt', 'SELECT COALESCE(MAX(receipt_no),0) FROM payments');
     $ins = $pdo->prepare('INSERT INTO payments (receipt_no, student_db_id, student_id, name_bn, class, pay_date, head, fee_month, amount, note, username, created_at, void) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)');
     $total = 0;
     foreach ($items as $i) {

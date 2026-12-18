@@ -1,6 +1,6 @@
 # keep code, config and data out of reach of the browser
 Options -Indexes
-<FilesMatch "^(config\.php|README\.txt|.*\.sqlite|.*\.json|.*\.log)$">
+<FilesMatch "^(config\.php|README\.txt|.*\.sqlite|.*\.json|.*\.log|setup\.php)$">
     Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>
@@ -8,3 +8,10 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "same-origin"
 </IfModule>
+# photos of students and teachers: only for logged-in users (checked in photo.php)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^uploads/(photos|originals|reg)/([^/]+)$ photo.php?d=$1&f=$2 [L,QSA,B]
+</IfModule>
+# open only from this computer (localhost). To allow another office PC, add a line:  Require ip 192.168.0.25
+Require local

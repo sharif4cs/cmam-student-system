@@ -3,6 +3,7 @@
 require_once __DIR__ . '/teachers.php';
 
 function ensure_sms_schema() {
+    if (schema_ok()) return;
     static $done = false;
     if ($done) return; $done = true;
     $mysql = cfg()['driver'] === 'mysql';
@@ -40,7 +41,7 @@ function sms_send_many($items) {
         $num = sms_number($it['number'] ?? '');
         $msg = trim((string)($it['message'] ?? ''));
         if (!$num || $msg === '') { $fail++; $status = 'invalid'; $resp = 'নম্বর ঠিক নয়'; }
-        elseif ($test) { $ok++; $status = 'test'; $resp = 'গেটওয়ে সেট করা নেই, পাঠানো হয়নি (টেস্ট)'; }
+        elseif ($test) { $fail++; $status = 'test'; $resp = 'গেটওয়ে সেট করা নেই, পাঠানো হয়নি (টেস্ট)'; }
         else {
             $url = strtr($tpl, ['{number}' => rawurlencode($num), '{message}' => rawurlencode($msg)]);
             [$good, $resp] = sms_http($url);
@@ -50,7 +51,7 @@ function sms_send_many($items) {
             ->execute([now(), $num ?: ($it['number'] ?? ''), $it['name'] ?? '', $msg, $status, $resp, $_SESSION['uname'] ?? '']);
     }
     log_action('sms', '', count($items) . 'টি SMS' . ($test ? ' (টেস্ট মোড)' : '') . ": $ok সফল, $fail ব্যর্থ");
-    return ['ok' => $ok, 'fail' => $fail, 'test' => $test];
+    return ['ok' => $ok, 'fail' => $fail, 'test' => $test, 'note' => $test ? 'SMS গেটওয়ে সেট করা নেই, কোনো SMS পাঠানো হয়নি।' : ''];
 }
 function sms_log_list($limit = 300) {
     ensure_sms_schema();

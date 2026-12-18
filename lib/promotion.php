@@ -3,6 +3,7 @@
 require_once __DIR__ . '/attendance.php';
 
 function ensure_alumni_schema() {
+    if (schema_ok()) return;
     $mysql = cfg()['driver'] === 'mysql';
     $pk = $mysql ? 'INT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
     $txt = $mysql ? 'VARCHAR(255)' : 'TEXT';

@@ -37,13 +37,51 @@
     var opt = { method: 'POST', credentials: 'same-origin' };
     opt.headers = { 'X-CMAM': '1' };
     if (body instanceof FormData) opt.body = body; else { opt.body = JSON.stringify(body || {}); opt.headers['Content-Type'] = 'application/json'; }
-    return fetch('api.php?a=' + action, opt).then(function (r) {
-      return r.json().catch(function () { return { error: 'সার্ভার উত্তর দেয়নি (' + r.status + ')' }; }).then(function (j) {
-        if (r.status === 401 && j.error === 'login') { showLogin(); throw new Error('login'); }
+    var ctl = window.AbortController ? new AbortController() : null, slow = /^(backup_|reg_apply_many|import|promote|dup_merge|photos_bulk|backup_restore|regen_ids|clone_site)/.test(action);
+    if (ctl) { opt.signal = ctl.signal; setTimeout(function () { ctl.abort(); }, slow ? 600000 : 45000); }
+    return fetch('api.php?a=' + action, opt).catch(function () {
+      serverDown(); throw new Error('network');
+    }).then(function (r) {
+      return r.json().catch(function () { return { error: 'সার্ভার উত্তর দেয়নি (' + r.status + ')। XAMPP-এ Apache ও MySQL চালু আছে কিনা দেখুন।' }; }).then(function (j) {
+        if (r.status === 401 && j.error === 'login') { showLogin(j.idle_out ? 'অনেকক্ষণ কাজ না করায় লগআউট হয়েছে। আবার লগইন করুন।' : ''); throw new Error('login'); }
+        if (r.status === 403 && j.error === 'change_password') { forcePassword(); throw new Error('change_password'); }
         if (j.error) { toast('⚠ ' + j.error, 4000); throw new Error(j.error); }
         return j;
       });
     });
+  }
+  /* the server (XAMPP Apache / MySQL) did not answer */
+  function serverDown() {
+    if (document.getElementById('srvdown')) return;
+    var d = document.createElement('div'); d.id = 'srvdown'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;background:#7a1d12;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:15px;max-width:92vw';
+    d.innerHTML = '<b>সার্ভারের সাথে সংযোগ নেই।</b> XAMPP Control Panel খুলে Apache ও MySQL দুটোর পাশে <b>Start</b> চাপুন, তারপর <button class="btn sm" style="margin-left:6px" onclick="location.reload()">রিফ্রেশ</button>';
+    document.body.appendChild(d);
+  }
+  /* admin123 (or another default password) must be changed first */
+  function forcePassword() {
+    if (document.getElementById('fpw')) return;
+    var bg = modal('<form id="fpw"><h2>নতুন পাসওয়ার্ড দিন</h2><p class="help">নিরাপত্তার জন্য পুরনো পাসওয়ার্ড (admin123) বদলাতে হবে। কমপক্ষে ৮ অক্ষর দিন এবং কোথাও লিখে রাখুন।</p>' +
+      '<label style="display:block;margin:10px 0;font-weight:600">বর্তমান পাসওয়ার্ড<input style="display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #cfd8d2;border-radius:8px;font-size:15px" type="password" id="fo" autocomplete="current-password" required></label>' +
+      '<label style="display:block;margin:10px 0;font-weight:600">নতুন পাসওয়ার্ড<input style="display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #cfd8d2;border-radius:8px;font-size:15px" type="password" id="fn" autocomplete="new-password" minlength="8" required></label>' +
+      '<label style="display:block;margin:10px 0;font-weight:600">আবার নতুন পাসওয়ার্ড<input style="display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #cfd8d2;border-radius:8px;font-size:15px" type="password" id="fn2" autocomplete="new-password" minlength="8" required></label>' +
+      '<div class="foot"><button type="button" class="btn" id="fout">লগআউট</button><button class="btn pri">পাসওয়ার্ড বদলান</button></div></form>');
+    bg.onmousedown = null; bg.addEventListener('mousedown', function (e) { e.stopImmediatePropagation(); }, true);
+    var f = bg.querySelector('#fpw');
+    bg.querySelector('#fout').onclick = function () { api('logout').then(function () { bg.remove(); showLogin(); }); };
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var n1 = f.querySelector('#fn').value, n2 = f.querySelector('#fn2').value;
+      if (n1 !== n2) return toast('⚠ দুইবার একই পাসওয়ার্ড দিন', 3000);
+      api('password', { old: f.querySelector('#fo').value, password: n1 }).then(function () { bg.remove(); toast('পাসওয়ার্ড বদলানো হয়েছে ✔'); load(); }).catch(function () { });
+    };
+    setTimeout(function () { f.querySelector('#fo').focus(); }, 50);
+  }
+  /* the Excel library (880 KB) is loaded only when Excel import/export is used */
+  var xlsxP = null;
+  function needXlsx() {
+    if (window.XLSX) return Promise.resolve();
+    return xlsxP || (xlsxP = new Promise(function (ok, bad) { var sc = document.createElement('script'); sc.src = 'assets/xlsx.full.min.js?v=' + (window.CMAM_VER || ''); sc.onload = ok; sc.onerror = function () { xlsxP = null; bad(new Error('Excel লাইব্রেরি লোড হয়নি')); }; document.head.appendChild(sc); }));
   }
   var BN = '০১২৩৪৫৬৭৮৯';
   function toEn(s) { return String(s == null ? '' : s).replace(/[০-৯]/g, function (d) { return BN.indexOf(d); }); }
@@ -161,19 +199,19 @@
   new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { iconize(n); if (n.matches && n.matches('button,h2,h3,label')) iconize(n.parentNode); } }); }); }).observe(document.body, { childList: true, subtree: true });
 
   /* ---------- login ---------- */
-  function showLogin() {
+  function showLogin(note) {
     var st = S.settings || {};
     $app.innerHTML = '<div class="login-wrap"><div class="login-art"><div class="bigarch"><div class="lg">' + (st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CMCard.logoSvg()) + '</div>' +
       '<h1>' + esc(st.name1 || '') + '<br>' + esc(st.name2 || '') + '</h1><p>' + esc(st.address || '') + '</p></div>' +
       '<div class="cap">শিক্ষার্থীর তথ্য, ছবি আর আইডি কার্ড এক জায়গায়।</div></div>' +
-      '<div class="login"><form id="lf"><h2>লগইন</h2><p>শিক্ষার্থী ব্যবস্থাপনায় প্রবেশ করতে ইউজারনেম আর পাসওয়ার্ড দিন।</p>' +
+      '<div class="login"><form id="lf"><h2>লগইন</h2><p>শিক্ষার্থী ব্যবস্থাপনায় প্রবেশ করতে ইউজারনেম আর পাসওয়ার্ড দিন।</p>' + (typeof note === 'string' && note ? '<p class="help" role="status" style="color:#8a4b00">' + esc(note) + '</p>' : '') +
       '<label for="un">ইউজারনেম</label><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="' + esc(localStorage.getItem('cmam_last_user') || '') + '" placeholder="admin">' +
       '<label for="pw">পাসওয়ার্ড</label><input type="password" id="pw" autocomplete="current-password">' +
       '<button class="btn pri">প্রবেশ করুন</button></form></div></div>';
     document.getElementById('lf').onsubmit = function (e) {
       e.preventDefault();
       var un = document.getElementById('un').value.trim();
-      api('login', { username: un, password: document.getElementById('pw').value }).then(function () { localStorage.setItem('cmam_last_user', un); return load(); }).catch(function () { });
+      api('login', { username: un, password: document.getElementById('pw').value }).then(function (j) { localStorage.setItem('cmam_last_user', un); if (j.must_change) return forcePassword(); return load(); }).catch(function () { });
     };
     document.getElementById(document.getElementById('un').value ? 'pw' : 'un').focus();
   }
@@ -216,8 +254,13 @@
     $app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }; });
     document.getElementById('logout').onclick = function () { api('logout').then(showLogin); };
     document.body.classList.toggle('is-operator', !isAdmin());
+    setTimeout(a11yNames, 0);
     ({ exam: renderExam, home: renderHome, students: renderStudents, attend: renderAttend, result: renderResult, fees: renderFeesMaint, teachers: renderTeachers, print: renderPrintTab, data: renderData, settings: renderSettings, system: renderSystem })[S.tab]();
   }
+  function a11yNames() {
+    document.querySelectorAll('button[title]:not([aria-label]),a[title]:not([aria-label])').forEach(function (b) { if (!b.textContent.trim()) b.setAttribute('aria-label', b.title); });
+  }
+  if (window.MutationObserver) { var a11yT = 0; new MutationObserver(function () { clearTimeout(a11yT); a11yT = setTimeout(a11yNames, 300); }).observe(document.documentElement, { childList: true, subtree: true }); }
   function dashCtx() {
     return { S: S, api: api, esc: esc, toBn: toBn, ic: ic, classList: classList, genderOf: genderOf, actBn: ACT_BN,
       go: function (t) { S.tab = t; render(); window.scrollTo(0, 0); }, addStudent: function () { openEdit(null); }, openCertRegister: openCertRegister };
@@ -308,8 +351,12 @@
   /* selection if any, else what is on screen */
   function targets() { var s = selectedList(); return s.length ? s : filtered(); }
 
-  function drawTable() {
+  var PAGE = 150;
+  function drawTable(more) {
     var list = filtered();
+    var lk = [S.q, S.fClass, S.fSection, S.fStatus, S.sort, S.sortDir].join('|');
+    if (more) S.limit = (S.limit || PAGE) + 300; else if (lk !== S._lk || !S.limit) S.limit = PAGE;
+    S._lk = lk;
     var cnt = document.getElementById('selcnt');
     cnt.textContent = S.sel.size ? toBn(S.sel.size) + ' জন বাছাই করা হয়েছে' : 'তালিকার ' + toBn(list.length) + ' জনের জন্য';
     document.getElementById('selbar').classList.toggle('has', S.sel.size > 0);
@@ -322,7 +369,7 @@
       var arrow = S.sort === c[0] ? (S.sortDir > 0 ? ' ▲' : ' ▼') : '';
       return '<th data-sort="' + c[0] + '">' + c[1] + arrow + '</th>';
     }).join('') + '</tr></thead><tbody>';
-    list.forEach(function (s) {
+    list.slice(0, S.limit).forEach(function (s) {
       var p = photoUrl(s);
       h += '<tr data-id="' + s.id + '" class="' + (S.sel.has(s.id) ? 'sel' : '') + '">' +
         '<td><input type="checkbox" class="ck"' + (S.sel.has(s.id) ? ' checked' : '') + '></td>' +
@@ -336,8 +383,11 @@
         '<td class="acts"><button class="btn sm" data-act="edit">' + ic('edit') + 'এডিট</button> <button class="btn sm" data-act="view" title="কার্ড দেখুন" aria-label="কার্ড দেখুন">' + ic('card') + '</button> <button class="btn sm" data-act="copy" title="কপি" aria-label="কপি">' + ic('copy') + '</button></td></tr>';
     });
     h += '</tbody></table>';
+    if (list.length > S.limit) h += '<div class="more-row" style="text-align:center;padding:14px"><button class="btn" id="tmore">আরও ' + toBn(Math.min(300, list.length - S.limit)) + ' জন দেখান</button> <button class="btn" id="tall">সবাই দেখান (' + toBn(list.length) + ')</button> <span class="help">তালিকায় মোট ' + toBn(list.length) + ' জন, দেখানো হচ্ছে ' + toBn(S.limit) + ' জন। খুঁজলে সবার মধ্যে থেকে খোঁজে।</span></div>';
     var tbl = document.getElementById('tbl');
     tbl.innerHTML = h;
+    var tm = document.getElementById('tmore'); if (tm) tm.onclick = function () { var y = window.scrollY; drawTable(true); window.scrollTo(0, y); };
+    var ta = document.getElementById('tall'); if (ta) ta.onclick = function () { var y = window.scrollY; S.limit = list.length - 300; drawTable(true); window.scrollTo(0, y); };
     var all = document.getElementById('ckall');
     all.checked = list.every(function (s) { return S.sel.has(s.id); });
     all.onchange = function () { list.forEach(function (s) { all.checked ? S.sel.add(s.id) : S.sel.delete(s.id); }); drawTable(); };
@@ -665,6 +715,7 @@
     copyText(t, 1);
   }
   function exportExcel(list) {
+    if (!window.XLSX) return needXlsx().then(function () { exportExcel(list); }, function (e) { toast('⚠ ' + e.message, 4000); });
     var rows = list.map(function (s) { var o = {}; XCOLS.forEach(function (c) { o[c[1]] = c[0] === 'needs_check' ? (s.needs_check == 1 ? 'হ্যাঁ' : '') : (s[c[0]] == null ? '' : s[c[0]]); }); return o; });
     var ws = XLSX.utils.json_to_sheet(rows, { header: XCOLS.map(function (c) { return c[1]; }) });
     ws['!cols'] = XCOLS.map(function (c) { return { wch: ['name_bn', 'name_en', 'father', 'mother', 'remarks', 'photo_src'].indexOf(c[0]) >= 0 ? 24 : 12 }; });
@@ -1472,8 +1523,8 @@
     document.getElementById('xall').onclick = function () { exportExcel(S.students.slice().sort(function (a, b) { return classOrder(a['class']) - classOrder(b['class']) || (a.class_serial || 0) - (b.class_serial || 0); })); };
     document.getElementById('xf').onchange = function (e) {
       var f = e.target.files[0]; if (!f) return;
-      f.arrayBuffer().then(function (buf) {
-        var rows;
+      Promise.all([f.arrayBuffer(), needXlsx()]).then(function (res) {
+        var buf = res[0], rows;
         try { rows = parseSheet(XLSX.read(buf)); } catch (err) { return toast('⚠ ' + err.message, 4000); }
         var flagged = rows.filter(function (r) { return r.needs_check; }).length;
         var box = document.getElementById('xprev');
@@ -1551,7 +1602,7 @@
       if (!t.value.trim() || !valid.length) return toast('মেসেজ লিখুন');
       var b = this; b.disabled = true; toast('পাঠানো হচ্ছে…', 3000);
       api('sms_send', { items: valid.map(function (s) { return { number: s.mobile, name: s.name_bn, message: smsFill(t.value, s, extra) }; }) }).then(function (j) {
-        bg.remove(); toast((j.test ? 'টেস্ট: ' : '') + toBn(j.ok) + 'টি সফল' + (j.fail ? ', ' + toBn(j.fail) + 'টি ব্যর্থ' : '') + (j.test ? ' (গেটওয়ে সেট না থাকায় আসলে যায়নি)' : ' ✔'), 5000);
+        bg.remove(); toast(j.test ? '⚠ SMS পাঠানো হয়নি: SMS গেটওয়ে সেট করা নেই (সিস্টেম > SMS)' : toBn(j.ok) + 'টি সফল' + (j.fail ? ', ' + toBn(j.fail) + 'টি ব্যর্থ' : ' ✔'), 6000);
       }).catch(function () { b.disabled = false; });
     };
   }

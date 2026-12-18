@@ -28,9 +28,17 @@ function db() {
     }
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-    ensure_schema($pdo);
+    // tables and columns are checked only when the schema version changes (not on every request)
+    $GLOBALS['CMAM_SCHEMA_OK'] = false;
+    try { $GLOBALS['CMAM_SCHEMA_OK'] = $pdo->query("SELECT v FROM settings WHERE k='schema_ver'")->fetchColumn() === json_encode(SCHEMA_VER); } catch (Throwable $e) { }
+    if (!$GLOBALS['CMAM_SCHEMA_OK']) ensure_schema($pdo);
     return $pdo;
 }
+
+const SCHEMA_VER = '2026121801';
+function schema_ok() { return !empty($GLOBALS['CMAM_SCHEMA_OK']); }
+/* Bangla digits -> English digits */
+function en_digits($s) { return strtr((string)$s, ['০'=>'0','১'=>'1','২'=>'2','৩'=>'3','৪'=>'4','৫'=>'5','৬'=>'6','৭'=>'7','৮'=>'8','৯'=>'9']); }
 
 const STUDENT_FIELDS = [
     'student_id', 'class_serial', 'name_bn', 'name_en', 'father', 'mother', 'class', 'section', 'roll',
@@ -65,6 +73,36 @@ function ensure_schema($pdo) {
     if ($mysql) { foreach ($pdo->query('SHOW COLUMNS FROM students') as $c) $have[] = $c['Field']; }
     else { foreach ($pdo->query('PRAGMA table_info(students)') as $c) $have[] = $c['name']; }
     foreach (EXTRA_COLUMNS as $c) if (!in_array($c, $have, true)) $pdo->exec("ALTER TABLE students ADD COLUMN $c $txt");
+    // running numbers (certificate memo, fee receipt) are taken from a locked counter row, so two users never get the same number
+    $pdo->exec("CREATE TABLE IF NOT EXISTS counters (name VARCHAR(32) PRIMARY KEY, val INT NOT NULL DEFAULT 0)$tail");
+    // lookup indexes (each is tried once per schema version; an existing one is skipped)
+    $idx = [
+        'CREATE INDEX st_class ON students (class' . ($mysql ? '(64)' : '') . ')',
+        'CREATE INDEX st_sid ON students (student_id' . ($mysql ? '(32)' : '') . ')',
+        'CREATE INDEX st_reg ON students (reg_no' . ($mysql ? '(32)' : '') . ')',
+        'CREATE UNIQUE INDEX cert_seq ON certificates (seq)',
+    ];
+    foreach ($idx as $q) { try { $pdo->exec($q); } catch (Throwable $e) { } }
+}
+
+/* next running number for a series, safe when several users press the button at the same moment.
+   Must be called inside a transaction. $start = SQL that gives the current highest number (first use only). */
+function counter_init($name, $start) {
+    // run outside the transaction: creates the counter row once, from the current highest number
+    $pdo = db();
+    $st = $pdo->prepare('SELECT COUNT(*) FROM counters WHERE name=?'); $st->execute([$name]);
+    if ((int)$st->fetchColumn()) return;
+    $cur = (int)$pdo->query($start)->fetchColumn();
+    try { $pdo->prepare('INSERT INTO counters (name, val) VALUES (?, ?)')->execute([$name, $cur]); } catch (Throwable $e) { /* another user created it at the same moment */ }
+}
+function next_counter($name, $start) {
+    $pdo = db();
+    $mysql = cfg()['driver'] === 'mysql';
+    $st = $pdo->prepare('SELECT val FROM counters WHERE name=?' . ($mysql ? ' FOR UPDATE' : ''));
+    $st->execute([$name]);
+    $v = max((int)$st->fetchColumn(), (int)$pdo->query($start)->fetchColumn()) + 1;
+    $pdo->prepare('UPDATE counters SET val=? WHERE name=?')->execute([$v, $name]);
+    return $v;
 }
 
 function setting_get($k, $default = null) {
@@ -76,8 +114,13 @@ function setting_get($k, $default = null) {
 
 function setting_set($k, $v) {
     $pdo = db();
-    $pdo->prepare('DELETE FROM settings WHERE k=?')->execute([$k]);
-    $pdo->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute([$k, json_encode($v, JSON_UNESCAPED_UNICODE)]);
+    $own = !$pdo->inTransaction();
+    if ($own) $pdo->beginTransaction();   // delete + insert together, never one without the other
+    try {
+        $pdo->prepare('DELETE FROM settings WHERE k=?')->execute([$k]);
+        $pdo->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute([$k, json_encode($v, JSON_UNESCAPED_UNICODE)]);
+        if ($own) $pdo->commit();
+    } catch (Throwable $e) { if ($own && $pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
 function default_card_settings() {

@@ -4,9 +4,11 @@ require_once __DIR__ . '/students.php';
 
 const ROOT_DIR = __DIR__ . '/..';
 const BACKUP_DIR = ROOT_DIR . '/data/backups';
-const BACKUP_TABLES = ['students', 'settings', 'certificates', 'users', 'logs', 'trash', 'attendance', 'alumni', 'marks', 'payments', 'teachers', 'reg_pending'];
+const BACKUP_TABLES = ['students', 'settings', 'certificates', 'users', 'logs', 'trash', 'attendance', 'alumni', 'marks', 'payments', 'teachers', 'reg_pending', 'sms_log', 'counters'];
+const BACKUP_DIRS = ['photos', 'originals', 'assets', 'reg'];
 
 function ensure_system_schema() {
+    if (schema_ok()) return;
     static $done = false;
     if ($done) return; $done = true;
     $pdo = db();
@@ -59,8 +61,8 @@ function user_save($in) {
     $st = db()->prepare('SELECT id FROM users WHERE username=? AND id<>?'); $st->execute([$username, $id]);
     if ($st->fetch()) throw new RuntimeException('এই ইউজারনেম আগেই আছে');
     $pass = (string)($in['password'] ?? '');
-    if (!$id && mb_strlen($pass) < 6) throw new RuntimeException('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন');
-    if ($pass !== '' && mb_strlen($pass) < 6) throw new RuntimeException('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন');
+    if (!$id && mb_strlen($pass) < 8) throw new RuntimeException('কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন');
+    if ($pass !== '' && mb_strlen($pass) < 8) throw new RuntimeException('কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন');
     $active = isset($in['active']) ? ($in['active'] ? 1 : 0) : 1;
     if ($id && ($role !== 'admin' || !$active) && admin_count_except($id) === 0) throw new RuntimeException('অন্তত একজন সক্রিয় অ্যাডমিন থাকতে হবে');
     if ($id) {
@@ -90,7 +92,8 @@ function change_own_password($old, $new) {
     $st = db()->prepare('SELECT pass FROM users WHERE id=?'); $st->execute([$_SESSION['uid'] ?? 0]);
     $h = $st->fetchColumn();
     if (!$h || !password_verify($old, $h)) throw new RuntimeException('বর্তমান পাসওয়ার্ড ভুল');
-    if (mb_strlen($new) < 6) throw new RuntimeException('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন');
+    if (mb_strlen($new) < 8) throw new RuntimeException('কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন');
+    if ($new === 'admin123' || password_verify($new, $h)) throw new RuntimeException('নতুন পাসওয়ার্ড আগেরটা থেকে আলাদা হতে হবে');
     db()->prepare('UPDATE users SET pass=? WHERE id=?')->execute([password_hash($new, PASSWORD_DEFAULT), $_SESSION['uid']]);
     log_action('password', $_SESSION['uname'] ?? '', 'পাসওয়ার্ড বদল');
 }
@@ -216,7 +219,7 @@ function backup_create($kind = 'manual') {
     $z = new ZipArchive();
     if ($z->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('ব্যাকআপ ফাইল তৈরি করা যায়নি');
     $z->addFromString('database.json', json_encode($data, JSON_UNESCAPED_UNICODE));
-    foreach (['photos', 'originals', 'assets'] as $sub) {
+    foreach (BACKUP_DIRS as $sub) {
         $dir = ROOT_DIR . '/uploads/' . $sub;
         foreach (glob($dir . '/*') ?: [] as $f) if (is_file($f)) { $z->addFile($f, 'uploads/' . $sub . '/' . basename($f)); $z->setCompressionName('uploads/' . $sub . '/' . basename($f), ZipArchive::CM_STORE); }
     }
@@ -229,6 +232,11 @@ function backup_create($kind = 'manual') {
     if ($kind !== 'auto') log_action('backup', $name, 'ব্যাকআপ তৈরি' . ($copied ? ' (কপি: ' . $copied . ')' : ''));
     return ['name' => $name, 'size' => filesize($path), 'copied_to' => $copied];
 }
+/* a safety backup before a risky change; several changes in a row (e.g. merging many pairs) share one backup */
+function backup_safety($minutes = 15) {
+    foreach (backup_list() as $b) if (substr($b['name'], -11) === '_safety.zip') { if (time() - strtotime($b['at']) < $minutes * 60) return $b; break; }
+    return backup_create('safety');
+}
 function backup_list() {
     $out = [];
     foreach (glob(BACKUP_DIR . '/cmam_*.zip') ?: [] as $f) $out[] = ['name' => basename($f), 'size' => filesize($f), 'at' => date('Y-m-d H:i:s', filemtime($f))];
@@ -236,7 +244,7 @@ function backup_list() {
     return $out;
 }
 function backup_prune() {
-    $keep = ['auto' => 14, 'safety' => 5];
+    $keep = ['auto' => 14, 'safety' => 20];
     $groups = [];
     foreach (backup_list() as $b) { if (preg_match('/_(auto|safety)\.zip$/', $b['name'], $m)) $groups[$m[1]][] = $b['name']; }
     foreach ($groups as $k => $names) foreach (array_slice($names, $keep[$k]) as $n) @unlink(BACKUP_DIR . '/' . $n);
@@ -273,7 +281,8 @@ function backup_restore_file($zipPath) {
     // restore image files (only our three folders, never anything else)
     for ($i = 0; $i < $z->numFiles; $i++) {
         $n = $z->getNameIndex($i);
-        if (!preg_match('#^uploads/(photos|originals|assets)/([^/\\\\]+)$#', $n, $m) || $m[2][0] === '.') continue;
+        if (!preg_match('#^uploads/(photos|originals|assets|reg)/([^/\\\\]+)$#', $n, $m) || $m[2][0] === '.') continue;
+        if (!is_dir(ROOT_DIR . '/uploads/' . $m[1])) @mkdir(ROOT_DIR . '/uploads/' . $m[1], 0775, true);
         file_put_contents(ROOT_DIR . '/uploads/' . $m[1] . '/' . $m[2], $z->getFromIndex($i));
     }
     $z->close();

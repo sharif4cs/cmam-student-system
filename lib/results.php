@@ -3,6 +3,7 @@
 require_once __DIR__ . '/promotion.php';
 
 function ensure_results_schema() {
+    if (schema_ok()) return;
     static $done = false;
     if ($done) return; $done = true;
     $mysql = cfg()['driver'] === 'mysql';

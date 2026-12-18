@@ -65,6 +65,20 @@ function clean_student($in) {
     return $s;
 }
 
+/* refuse a second student with the same registration number or the same (typed) student ID */
+function student_unique_check($in, $selfId = 0) {
+    $reg = trim(en_digits($in['reg_no'] ?? ''));
+    if ($reg !== '') {
+        $st = db()->prepare('SELECT student_id, name_bn FROM students WHERE reg_no=? AND id<>? LIMIT 1'); $st->execute([$reg, $selfId]);
+        if ($r = $st->fetch()) throw new RuntimeException('এই রেজিস্ট্রেশন নম্বর আগেই আছে: ' . trim($r['student_id'] . ' ' . $r['name_bn']) . '। ডুপ্লিকেট রিভিউ থেকে মিলিয়ে নিন।');
+    }
+    $sid = trim(en_digits($in['student_id'] ?? ''));
+    if ($sid !== '' && !empty($in['id_manual'])) {
+        $st = db()->prepare('SELECT name_bn FROM students WHERE student_id=? AND id<>? LIMIT 1'); $st->execute([$sid, $selfId]);
+        if ($r = $st->fetch()) throw new RuntimeException('এই স্টুডেন্ট আইডি আগেই আছে: ' . $r['name_bn']);
+    }
+}
+
 function get_student($id) {
     $st = db()->prepare('SELECT * FROM students WHERE id=?');
     $st->execute([$id]);

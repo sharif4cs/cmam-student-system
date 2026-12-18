@@ -25,14 +25,33 @@ function body() {
     return $b;
 }
 $a = $_GET['a'] ?? '';
-if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['uid'])) { // local testing only
-    $_SESSION['ok'] = 1; $_SESSION['uid'] = 1; $_SESSION['uname'] = 'admin'; $_SESSION['name'] = 'অ্যাডমিন'; $_SESSION['role'] = getenv('CMAM_ROLE') ?: 'admin';
+// log out after 60 minutes without any activity
+const IDLE_LIMIT = 3600;
+if (!empty($_SESSION['uid'])) {
+    if (!empty($_SESSION['last']) && time() - $_SESSION['last'] > IDLE_LIMIT) { $_SESSION = []; session_regenerate_id(true); $GLOBALS['IDLE_OUT'] = true; }
+    else $_SESSION['last'] = time();
+}
+/* a database error is written to data/error.log; the user sees a short message without SQL */
+function public_error(Throwable $e) {
+    if ($e instanceof RuntimeException && !($e instanceof PDOException)) return $e->getMessage();
+    @file_put_contents(__DIR__ . '/data/error.log', date('Y-m-d H:i:s') . ' ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n", FILE_APPEND);
+    $m = $e->getMessage();
+    if (strpos($m, '1406') !== false || stripos($m, 'too long') !== false) return 'কোনো ঘরের লেখা অনেক বড় হয়ে গেছে। ছোট করে আবার সেভ করুন।';
+    if (strpos($m, '1062') !== false || stripos($m, 'Duplicate') !== false || stripos($m, 'UNIQUE') !== false) return 'একই নম্বর আগেই আছে। আবার চেষ্টা করুন।';
+    if ($e instanceof PDOException) return 'ডেটাবেসে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন। (বিস্তারিত: data/error.log)';
+    return 'সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।';
 }
 // actions an operator (non-admin) may not use
-const ADMIN_ONLY = ['dup_merge', 'dup_ignore', 'reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
+const ADMIN_ONLY = ['cert_body', 'photos_bulk', 'reg_apply', 'reg_apply_many', 'dup_merge', 'dup_ignore', 'reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
     'logs', 'clone_site', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
-    ensure_system_schema(); init_new_site(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema(); ensure_reg_schema();
+    if (!schema_ok()) {
+        ensure_system_schema(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema(); ensure_reg_schema();
+        try { dash_migrate(); } catch (Throwable $e) { }
+        setting_set('schema_ver', SCHEMA_VER);
+        $GLOBALS['CMAM_SCHEMA_OK'] = true;
+    }
+    init_new_site();
     // requests that change data must come from this app (a custom header cannot be sent by another site)
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_SERVER['HTTP_X_CMAM'])) out(['error' => 'অনুমতি নেই'], 403);
     if ($a === 'login') {
@@ -41,16 +60,17 @@ try {
         $st->execute([$ip, date('Y-m-d H:i:s', time() - 600)]);
         if ((int)$st->fetchColumn() >= 8) out(['error' => 'অনেকবার ভুল পাসওয়ার্ড দেওয়া হয়েছে। ১০ মিনিট পরে চেষ্টা করুন।'], 429);
         $u = user_login(body()['username'] ?? '', body()['password'] ?? '');
-        if ($u) out(['ok' => true, 'user' => current_user()]);
+        if ($u) { $_SESSION['last'] = time(); $_SESSION['must_change'] = password_verify('admin123', $u['pass']) ? 1 : 0; out(['ok' => true, 'user' => current_user(), 'must_change' => !empty($_SESSION['must_change'])]); }
         log_action('login_fail', $ip, 'ভুল পাসওয়ার্ড: ' . mb_substr((string)(body()['username'] ?? ''), 0, 30));
         usleep(400000);
         out(['error' => 'ইউজারনেম বা পাসওয়ার্ড ভুল'], 401);
     }
-    if ($a === 'me') { $c = card_settings(); out(['ok' => !empty($_SESSION['uid']), 'user' => current_user(), 'default_password' => !empty($_SESSION['uid']) && is_admin() && any_default_password(), 'brand' => ['name1' => $c['name1'], 'name2' => $c['name2'], 'address' => $c['address'], 'logo' => $c['logo']]]); }
-    if (empty($_SESSION['uid'])) out(['error' => 'login'], 401);
+    if ($a === 'me') { $c = card_settings(); out(['ok' => !empty($_SESSION['uid']), 'user' => current_user(), 'default_password' => !empty($_SESSION['uid']) && is_admin() && any_default_password(), 'must_change' => !empty($_SESSION['must_change']), 'idle_out' => !empty($GLOBALS['IDLE_OUT']), 'brand' => ['name1' => $c['name1'], 'name2' => $c['name2'], 'address' => $c['address'], 'logo' => $c['logo']]]); }
+    if (empty($_SESSION['uid'])) out(['error' => 'login', 'idle_out' => !empty($GLOBALS['IDLE_OUT'])], 401);
+    // the default password admin123 must be changed before anything else
+    if (!empty($_SESSION['must_change']) && !in_array($a, ['password', 'logout'], true)) out(['error' => 'change_password'], 403);
     if (in_array($a, ADMIN_ONLY, true) && !is_admin()) out(['error' => 'এই কাজটি শুধু অ্যাডমিন করতে পারেন'], 403);
 
-    try { dash_migrate(); } catch (Throwable $e) { }
     switch ($a) {
         case 'exam_cfg':
             out(exam_cfg());
@@ -67,6 +87,7 @@ try {
 
         case 'password':
             change_own_password(body()['old'] ?? '', body()['password'] ?? '');
+            $_SESSION['must_change'] = 0;
             out(['ok' => true]);
 
         case 'bootstrap':
@@ -106,6 +127,7 @@ try {
         case 'fee_student':
             out(['items' => fee_student($_GET['id'] ?? 0)]);
         case 'fee_pay':
+            if (empty(card_settings()['fees_enabled'])) out(['error' => 'বেতন ও ফি অংশ এখন আন্ডার মেইন্টেন্যান্স, টাকা নেওয়া বন্ধ আছে।'], 400);
             $no = fee_pay(body()); out(['receipt_no' => $no, 'items' => fee_receipt($no)]);
         case 'fee_receipt':
             out(['items' => fee_receipt($_GET['no'] ?? 0)]);
@@ -175,9 +197,16 @@ try {
         case 'cert_issue':
             // assign the next serial in print order and log it
             $in = body();
+            $sid = (int)($in['id'] ?? 0);
+            if (!$sid || !get_student($sid)) out(['error' => 'শিক্ষার্থী পাওয়া যায়নি'], 400);
+            if (trim((string)($in['body'] ?? '')) === '') out(['error' => 'প্রত্যয়নের লেখা খালি'], 400);
+            if (strpos((string)($in['memo_tpl'] ?? ''), '{n}') === false) $in['memo_tpl'] = (($in['lang'] ?? '') === 'en' ? card_settings()['cert_memo_tpl_en'] : card_settings()['cert_memo_tpl']) ?: 'CMAM/{year}/{n}';
             $pdo = db();
+            counter_init('cert', 'SELECT COALESCE(MAX(seq),0) FROM certificates');
+            for ($try = 1; ; $try++) {   // a lock conflict between two users is retried, never a duplicate number
+              try {
             $pdo->beginTransaction();
-            $seq = cert_last_seq() + 1;
+            $seq = next_counter('cert', 'SELECT COALESCE(MAX(seq),0) FROM certificates');
             $num = str_pad((string)$seq, 3, '0', STR_PAD_LEFT);
             $tpl = (string)($in['memo_tpl'] ?? '');
             $memo = str_replace('{n}', (($in['lang'] ?? '') === 'en' || !preg_match('/[^\x00-\x7F]/', $tpl)) ? $num : bn_digits($num), $tpl);
@@ -185,6 +214,13 @@ try {
                 ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '']);
             $cid = (int)$pdo->lastInsertId();
             $pdo->commit();
+                break;
+              } catch (PDOException $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                if ($try >= 5 || !preg_match('/1213|1205|1062|40001/', $e->getMessage())) throw $e;
+                usleep(random_int(50000, 200000));
+              }
+            }
             log_action('cert', trim(($in['student_id'] ?? '') . ' ' . ($in['name_bn'] ?? '')), 'প্রত্যয়ন প্রিন্ট: ' . $memo);
             out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid]);
 
@@ -211,7 +247,7 @@ try {
         case 'reg_apply_many':
             // many at once (e.g. all sure matches, or all remaining as new); safety backup first
             $in = body();
-            backup_create('safety');
+            backup_safety();
             $done = 0; $err = [];
             foreach (($in['items'] ?? []) as $it) {
                 try { reg_apply((int)$it['pid'], (string)$it['action'], (int)($it['sid'] ?? 0), $it); $done++; }
@@ -231,8 +267,11 @@ try {
             out(['item' => $st->fetch()]);
 
         case 'save':
-            $old = !empty(body()['id']) ? get_student((int)body()['id']) : null;
-            $id = upsert_student(body());
+            $in = body();
+            if (!is_admin()) unset($in['student_id'], $in['id_manual'], $in['class_serial']);
+            $old = !empty($in['id']) ? get_student((int)$in['id']) : null;
+            student_unique_check($in, $old ? (int)$old['id'] : 0);
+            $id = upsert_student($in);
             $new = get_student($id);
             if ($old) { $d = student_diff($old, $new); if ($d !== '') log_action('edit', student_label($new), $d); }
             else log_action('add', student_label($new), 'নতুন শিক্ষার্থী যোগ');
@@ -358,6 +397,6 @@ try {
     }
     out(['error' => 'unknown action'], 404);
 } catch (Throwable $e) {
-    if (db()->inTransaction()) db()->rollBack();
-    out(['error' => $e->getMessage()], $e instanceof RuntimeException ? 400 : 500);
+    try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable $x) { }
+    out(['error' => public_error($e)], ($e instanceof RuntimeException && !($e instanceof PDOException)) ? 400 : 500);
 }

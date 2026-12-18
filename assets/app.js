@@ -112,11 +112,16 @@
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     sheet: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    shield: '<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+    restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.5v4h4"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+    user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    verify: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8.5 12.2l2.3 2.3 4.7-4.7"/>',
     doc: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/>'
   };
   function ic(n) { return '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || '') + '</svg></span>'; }
   /* swap the emoji glyphs used in button / heading text for line icons */
-  var EMO = [['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check'], ['📄', 'doc']];
+  var EMO = [['🛡', 'shield'], ['♻', 'restore'], ['🕘', 'clock'], ['👤', 'user'], ['🔍', 'verify'], ['🪪', 'card'], ['🖼', 'photo'], ['📷', 'photo'], ['⧉', 'copy'], ['⬇', 'down'], ['⬆', 'up'], ['🗑', 'trash'], ['✏️', 'edit'], ['✎', 'edit'], ['＋', 'plus'], ['🖨', 'print'], ['📁', 'folder'], ['✔', 'check'], ['📄', 'doc']];
   function iconize(root) {
     if (!root.querySelectorAll) return;
     root.querySelectorAll('button, h2, h3, label, .btn, a.btn').forEach(function (el) {
@@ -141,21 +146,25 @@
     $app.innerHTML = '<div class="login-wrap"><div class="login-art"><div class="bigarch"><div class="lg">' + (st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CMCard.logoSvg()) + '</div>' +
       '<h1>চৌমুহনী মাহমুদিয়া<br>আলিম মাদ্রাসা</h1><p>আহাম্মদপুর, চরফ্যাশন, ভোলা</p></div>' +
       '<div class="cap">শিক্ষার্থীর তথ্য, ছবি আর আইডি কার্ড এক জায়গায়।</div></div>' +
-      '<div class="login"><form id="lf"><h2>লগইন</h2><p>শিক্ষার্থী ব্যবস্থাপনায় প্রবেশ করতে পাসওয়ার্ড দিন।</p>' +
-      '<label for="pw">পাসওয়ার্ড</label><input type="password" id="pw" autocomplete="current-password" autofocus>' +
+      '<div class="login"><form id="lf"><h2>লগইন</h2><p>শিক্ষার্থী ব্যবস্থাপনায় প্রবেশ করতে ইউজারনেম আর পাসওয়ার্ড দিন।</p>' +
+      '<label for="un">ইউজারনেম</label><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="' + esc(localStorage.getItem('cmam_last_user') || '') + '" placeholder="admin">' +
+      '<label for="pw">পাসওয়ার্ড</label><input type="password" id="pw" autocomplete="current-password">' +
       '<button class="btn pri">প্রবেশ করুন</button></form></div></div>';
     document.getElementById('lf').onsubmit = function (e) {
       e.preventDefault();
-      api('login', { password: document.getElementById('pw').value }).then(load).catch(function () { });
+      var un = document.getElementById('un').value.trim();
+      api('login', { username: un, password: document.getElementById('pw').value }).then(function () { localStorage.setItem('cmam_last_user', un); return load(); }).catch(function () { });
     };
+    document.getElementById(document.getElementById('un').value ? 'pw' : 'un').focus();
   }
   function load() {
     return api('bootstrap').then(function (j) {
-      S.students = j.students; S.settings = j.settings;
+      S.students = j.students; S.settings = j.settings; S.user = j.user || { role: 'admin', username: 'admin' }; S.trashCount = j.trash_count || 0;
+      if (!isAdmin() && (S.tab === 'settings' || S.tab === 'system')) S.tab = 'students';
       applyFonts();
       render();
       fetch('api.php?a=me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (m) {
-        if (m.default_password) toast('নিরাপত্তার জন্য সেটিংস থেকে পাসওয়ার্ড বদলে নিন (এখন admin123)', 5000);
+        if (m.default_password) toast('নিরাপত্তার জন্য সিস্টেম পাতা থেকে admin এর পাসওয়ার্ড বদলে নিন (এখন admin123)', 5000);
       });
     });
   }
@@ -165,19 +174,23 @@
     students: ['শিক্ষার্থী', 'users', 'নাম, রোল বা আইডি দিয়ে খুঁজুন, তথ্য ঠিক করুন, কার্ড প্রিন্ট করুন।'],
     print: ['প্রিন্ট', 'print', 'পুরো শ্রেণির আইডি কার্ড বা পাসপোর্ট ছবি এক ক্লিকে প্রিন্ট করুন।'],
     data: ['ইমপোর্ট ও এক্সপোর্ট', 'swap', 'এক্সেল থেকে তথ্য আনুন, এক্সেলে নামান, ছবি একসাথে বসান।'],
-    settings: ['সেটিংস', 'gear', 'কার্ডের লেখা, লোগো, স্বাক্ষর, ফন্ট আর পাসওয়ার্ড।']
+    settings: ['সেটিংস', 'gear', 'কার্ডের লেখা, লোগো, স্বাক্ষর, ফন্ট, প্রত্যয়নের লেখা।'],
+    system: ['সিস্টেম', 'shield', 'ব্যাকআপ, ইউজার, কাজের লগ আর ট্র্যাশ।']
   };
+  var ADMIN_PAGES = ['settings', 'system'];
+  function isAdmin() { return !S.user || S.user.role === 'admin'; }
   function render() {
     var st = S.settings;
     var logo = st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CMCard.logoSvg();
     var pg = PAGES[S.tab];
     $app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><div class="arch">' + logo + '</div><div><h1>' + esc(st.name1) + '<br>' + esc(st.name2) + '</h1><small>শিক্ষার্থী ব্যবস্থাপনা ও আইডি কার্ড</small></div></div>' +
-      '<nav class="nav">' + Object.keys(PAGES).map(function (k) { return '<button data-tab="' + k + '" class="' + (S.tab === k ? 'on' : '') + '"' + (S.tab === k ? ' aria-current="page"' : '') + '>' + ic(PAGES[k][1]) + '<span>' + PAGES[k][0] + '</span></button>'; }).join('') + '</nav>' +
-      '<div class="side-foot"><span>শিক্ষাবর্ষ<br>' + esc(toBn(st.default_session || '')) + '</span><button id="logout" title="লগআউট">' + ic('out') + '<span>লগআউট</span></button></div></aside>' +
+      '<nav class="nav">' + Object.keys(PAGES).filter(function (k) { return isAdmin() || ADMIN_PAGES.indexOf(k) < 0; }).map(function (k) { return '<button data-tab="' + k + '" class="' + (S.tab === k ? 'on' : '') + '"' + (S.tab === k ? ' aria-current="page"' : '') + '>' + ic(PAGES[k][1]) + '<span>' + PAGES[k][0] + '</span></button>'; }).join('') + '</nav>' +
+      '<div class="side-foot"><span>' + (S.user ? '<b class="who">' + esc(S.user.username) + '</b> · ' + (S.user.role === 'admin' ? 'অ্যাডমিন' : 'অপারেটর') + '<br>' : '') + 'শিক্ষাবর্ষ ' + esc(toBn(st.default_session || '')) + '</span><button id="logout" title="লগআউট">' + ic('out') + '<span>লগআউট</span></button></div></aside>' +
       '<main class="main"><header class="phead"><div><h2>' + pg[0] + '</h2><p>' + pg[2] + '</p></div><div class="acts" id="pacts"></div></header><div class="wrap" id="main"></div></main></div>';
     $app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }; });
     document.getElementById('logout').onclick = function () { api('logout').then(showLogin); };
-    ({ students: renderStudents, print: renderPrintTab, data: renderData, settings: renderSettings })[S.tab]();
+    document.body.classList.toggle('is-operator', !isAdmin());
+    ({ students: renderStudents, print: renderPrintTab, data: renderData, settings: renderSettings, system: renderSystem })[S.tab]();
   }
   function toBn(v) { return String(v).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
 
@@ -217,7 +230,7 @@
     var classes = classList();
     var sections = Array.from(new Set(all.map(function (s) { return s.section || ''; }).filter(Boolean))).sort();
     var on = function (cond) { return cond ? ' on' : ''; };
-    document.getElementById('pacts').innerHTML = '<button class="btn pri" id="add">' + ic('plus') + 'নতুন শিক্ষার্থী</button>';
+    document.getElementById('pacts').innerHTML = (nCheck ? '<button class="btn" id="vstart">' + ic('verify') + 'এক এক করে যাচাই (' + toBn(nCheck) + ')</button>' : '') + '<button class="btn pri" id="add">' + ic('plus') + 'নতুন শিক্ষার্থী</button>';
     m.innerHTML =
       '<div class="stats"><span class="stat total"><b>' + toBn(all.length) + '</b> জন</span>' +
       '<button class="stat' + on(!S.fClass && !S.fStatus) + '" data-st="">সব</button>' +
@@ -246,6 +259,7 @@
     m.querySelectorAll('[data-st]').forEach(function (el) { el.onclick = function () { S.fStatus = el.dataset.st; S.fClass = ''; renderStudents(); }; });
     m.querySelectorAll('[data-cl]').forEach(function (el) { el.onclick = function () { S.fClass = el.dataset.cl; S.fStatus = ''; renderStudents(); }; });
     document.getElementById('add').onclick = function () { openEdit(null); };
+    var vs = document.getElementById('vstart'); if (vs) vs.onclick = function () { openVerify(); };
     document.getElementById('pcard').onclick = function () { openCardPrint(targets()); };
     document.getElementById('ppass').onclick = function () { openPassportPrint(targets()); };
     document.getElementById('pcopy').onclick = function () { copyRows(targets()); };
@@ -482,7 +496,7 @@
   function deleteStudents(list, done) {
     if (!list.length) return;
     var names = list.slice(0, 5).map(function (s) { return s.name_bn; }).join(', ') + (list.length > 5 ? ' …' : '');
-    var bg = modal('<h2>ডিলিট নিশ্চিত করুন</h2><p>' + list.length + ' জন শিক্ষার্থী স্থায়ীভাবে মুছে যাবে: <b>' + esc(names) + '</b></p><p class="warnbox">এটা ফেরত আনা যাবে না। চাইলে আগে এক্সেল ডাউনলোড করে রাখুন।</p>' +
+    var bg = modal('<h2>ডিলিট নিশ্চিত করুন</h2><p>' + list.length + ' জন শিক্ষার্থী তালিকা থেকে সরে ট্র্যাশে যাবে: <b>' + esc(names) + '</b></p><p class="help">৩০ দিনের মধ্যে সিস্টেম → ট্র্যাশ থেকে ছবিসহ ফেরত আনা যাবে।</p>' +
       '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" style="background:var(--red);border-color:var(--red)" data-x="yes">হ্যাঁ, ডিলিট করুন</button></div>');
     bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
     bg.querySelector('[data-x=yes]').onclick = function () {
@@ -490,7 +504,7 @@
       api('delete', { ids: ids }).then(function () {
         S.students = S.students.filter(function (s) { return ids.indexOf(s.id) < 0; });
         ids.forEach(function (i) { S.sel.delete(i); });
-        bg.remove(); if (done) done(); toast(ids.length + ' জন ডিলিট হয়েছে'); renderStudents();
+        bg.remove(); if (done) done(); S.trashCount = (S.trashCount || 0) + ids.length; toast(ids.length + ' জন ট্র্যাশে গেছে (সিস্টেম → ট্র্যাশ থেকে ফেরত আনা যাবে)', 4000); renderStudents();
       });
     };
   }
@@ -922,7 +936,7 @@
     var m = document.getElementById('main');
     m.innerHTML =
       '<div class="panel"><h3>⬇ এক্সেল ডাউনলোড</h3><p class="help">সব শিক্ষার্থীর তথ্য এক্সেল ফাইলে নামবে। নির্দিষ্ট শ্রেণি বা বাছাই করা শিক্ষার্থীর জন্য “শিক্ষার্থী” ট্যাবের এক্সেল বোতাম ব্যবহার করুন।</p><button class="btn pri" id="xall">⬇ সব শিক্ষার্থী (' + S.students.length + ' জন)</button></div>' +
-      '<div class="panel"><h3>⬆ এক্সেল থেকে ইমপোর্ট</h3><p class="help">পুরনো মাস্টার লিস্ট বা এই সফটওয়্যার থেকে ডাউনলোড করা এক্সেল দিন। “?” চিহ্ন থাকা তথ্য “যাচাই দরকার” হিসেবে চিহ্নিত হবে।</p>' +
+      '<div class="panel admin-only"><h3>⬆ এক্সেল থেকে ইমপোর্ট</h3><p class="help">পুরনো মাস্টার লিস্ট বা এই সফটওয়্যার থেকে ডাউনলোড করা এক্সেল দিন। “?” চিহ্ন থাকা তথ্য “যাচাই দরকার” হিসেবে চিহ্নিত হবে।</p>' +
       '<input type="file" id="xf" accept=".xlsx,.xls,.csv"><div id="xprev"></div></div>' +
       '<div class="panel"><h3>📷 ছবি একসাথে আপলোড</h3><p class="help">ছবির ফোল্ডার (যেমন Photoshop ফোল্ডার) বাছাই করুন। ফাইলের নাম এক্সেলের ছবির ফাইলের নাম বা ক্রমিক (001_…) দিয়ে মিলিয়ে প্রতিটা শিক্ষার্থীর সাথে বসানো হবে।</p>' +
       '<div class="opt-row"><label>📁 পুরো ফোল্ডার: <input type="file" id="pfolder" webkitdirectory multiple></label><label>🖼 অথবা ছবিগুলো বাছাই: <input type="file" id="pfiles" accept="image/*" multiple></label></div><div id="pprog"></div></div>';
@@ -978,6 +992,178 @@
     ['quote1', 'পেছনের উক্তি (১ম লাইন)'], ['quote2', 'পেছনের উক্তি (২য় লাইন)'], ['quote_src', 'হাদিসের সূত্র'], ['pad_name_en', 'প্যাড: ইংরেজি নাম'], ['pad_estd', 'প্যাড: স্থাপিত'], ['pad_address', 'প্যাড: ঠিকানা লাইন'], ['pad_contact', 'প্যাড: ইমেইল ও মোবাইল'], ['pad_sign_place', 'প্রত্যয়নে স্বাক্ষরের নিচে ঠিকানা'], ['cert_body', 'প্রত্যয়নপত্রের লেখা ({নাম}, {পিতা}, {মাতা}, {গ্রাম}, {ওয়ার্ড}, {ডাকঘর}, {উপজেলা}, {জেলা}, {শ্রেণি}, {রোল}, {সে}, {তার})'], ['cert_wish', 'প্রত্যয়নের শেষ লাইন'], ['cert_memo_tpl', 'স্মারক নম্বরের ধরন ({বছর}, {শ্রেণি}, {n} = ক্রমিক)'], ['phone', 'ফোন'], ['email', 'ইমেইল'], ['web', 'ওয়েবসাইট'],
     ['notice1', 'নোটিশ (১ম লাইন)'], ['notice2', 'নোটিশ (২য় লাইন)'], ['principal', 'স্বাক্ষরের নিচে পদবি'], ['default_session', 'ডিফল্ট শিক্ষাবর্ষ'], ['qr_text', 'QR কোড: খালি রাখলে মাদ্রাসার নাম, ঠিকানা, ফোন, ইমেইল, ওয়েব দিয়ে কন্টাক্ট কার্ড হবে; চাইলে অন্য লেখা/লিংক দিন']
   ];
+
+
+  /* ---------- verify mode: walk through every "যাচাই দরকার" student ---------- */
+  function openVerify() {
+    var list = S.students.filter(function (s) { return s.needs_check == 1 && (!S.fClass || s['class'] === S.fClass); })
+      .sort(function (a, b) { return classOrder(a['class']) - classOrder(b['class']) || (a.class_serial || 0) - (b.class_serial || 0); });
+    if (!list.length) return toast('যাচাই করার মতো কেউ নেই ✔');
+    var i = 0, done = 0;
+    var VF = [['name_bn', 'নাম (বাংলা)'], ['name_en', 'Name (English)'], ['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['class', 'শ্রেণি', 'class'], ['section', 'শাখা'], ['roll', 'রোল'], ['mobile', 'অভিভাবকের মোবাইল'], ['gender', 'ছাত্র / ছাত্রী', 'gender']];
+    var bg = modal('<div id="vbox"></div>', true);
+    bg.querySelector('.modal').style.width = 'min(1060px,100%)';
+    function show() {
+      var s = list[i];
+      var f = VF.map(function (fd) {
+        var v = s[fd[0]] == null ? '' : String(s[fd[0]]), q = v.indexOf('?') >= 0 ? ' q' : '';
+        if (fd[2] === 'class') { var cl = classList(); if (v && cl.indexOf(v) < 0) cl.push(v); return '<label class="' + q + '">' + fd[1] + '<select name="class">' + cl.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>'; }
+        if (fd[2] === 'gender') { var gv = v || genderOf(s); return '<label>' + fd[1] + '<select name="gender"><option value=""></option>' + ['ছাত্র', 'ছাত্রী'].map(function (b) { return '<option' + (b === gv ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>'; }
+        return '<label class="' + q + '">' + fd[1] + '<input name="' + fd[0] + '" value="' + esc(v) + '"></label>';
+      }).join('');
+      bg.querySelector('#vbox').innerHTML = '<div class="vhead"><h2>🔍 তথ্য যাচাই</h2><span class="vprog"><b>' + toBn(i + 1) + '</b> / ' + toBn(list.length) + (done ? ' · ' + toBn(done) + ' জন যাচাই হয়েছে' : '') + '</span></div>' +
+        '<div class="vbar"><i style="width:' + ((i + 1) / list.length * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="vgrid"><div class="vphoto">' + (s.photo ? '<img src="' + photoUrl(s) + '" alt="">' : '<div class="nophoto">ছবি নেই</div>') + '<div class="vid">' + esc(s.student_id || '—') + '</div></div>' +
+        '<div><div class="form">' + f + '<label class="full' + (String(s.remarks || '').indexOf('?') >= 0 ? ' q' : '') + '">মন্তব্য / স্লিপের নোট<textarea name="remarks" rows="2">' + esc(s.remarks || '') + '</textarea></label></div>' +
+        '<p class="help">হলুদ ঘরে “?” আছে, মানে হাতের লেখা পড়া নিশ্চিত হয়নি। ঠিক করে “ঠিক আছে” চাপুন (কিবোর্ডে Ctrl+Enter)।</p></div></div>' +
+        '<div class="foot"><button class="btn" data-v="close" style="margin-right:auto">বন্ধ</button><button class="btn" data-v="prev"' + (i ? '' : ' disabled') + '>← আগের</button><button class="btn" data-v="skip">পরে দেখব →</button><button class="btn pri" data-v="ok">✔ ঠিক আছে, পরের জন</button></div>';
+      var box = bg.querySelector('#vbox');
+      box.querySelector('[data-v=close]').onclick = function () { bg.remove(); renderStudents(); };
+      box.querySelector('[data-v=prev]').onclick = function () { if (i) { i--; show(); } };
+      box.querySelector('[data-v=skip]').onclick = next;
+      box.querySelector('[data-v=ok]').onclick = function () {
+        var o = { id: s.id, needs_check: 0 };
+        box.querySelectorAll('.form input,.form select,.form textarea').forEach(function (el) { o[el.name] = el.value.trim(); });
+        if (!o.name_bn) return toast('নাম লিখুন');
+        api('save', o).then(function (j) {
+          var k = S.students.findIndex(function (x) { return x.id == j.student.id; });
+          if (k >= 0) S.students[k] = j.student;
+          list[i] = j.student; done++; next();
+        }).catch(function () { });
+      };
+      var first = box.querySelector('.form .q input, .form .q select') || box.querySelector('.form input');
+      if (first) first.focus();
+    }
+    function next() {
+      var j = i + 1;
+      while (j < list.length && list[j].needs_check != 1) j++;
+      if (j >= list.length) { bg.remove(); toast('শেষ ✔ ' + toBn(done) + ' জন যাচাই হয়েছে', 4000); renderStudents(); return; }
+      i = j; show();
+    }
+    bg.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { var b = bg.querySelector('[data-v=ok]'); if (b) b.click(); } });
+    show();
+  }
+
+  /* ---------- system: backup, users, log, trash ---------- */
+  function fmtSize(b) { return b > 1048576 ? toBn((b / 1048576).toFixed(1)) + ' MB' : toBn(Math.max(1, Math.round(b / 1024))) + ' KB'; }
+  function fmtAt(t) { return toBn(String(t || '').slice(0, 16).replace('T', ' ')); }
+  var ACT_BN = { login: 'লগইন', logout: 'লগআউট', add: 'যোগ', edit: 'এডিট', delete: 'ডিলিট', restore: 'ফেরত', photo: 'ছবি', import: 'ইমপোর্ট', settings: 'সেটিংস', cert: 'প্রত্যয়ন', backup: 'ব্যাকআপ', user: 'ইউজার', password: 'পাসওয়ার্ড', purge: 'স্থায়ী মুছা' };
+  function renderSystem() {
+    var m = document.getElementById('main');
+    S.sysTab = S.sysTab || 'backup';
+    var tabs = [['backup', '🛡 ব্যাকআপ'], ['users', '👤 ইউজার'], ['log', '🕘 কাজের লগ'], ['trash', '🗑 ট্র্যাশ' + (S.trashCount ? ' (' + toBn(S.trashCount) + ')' : '')]];
+    m.innerHTML = '<div class="stats sys-tabs">' + tabs.map(function (t) { return '<button class="stat' + (S.sysTab === t[0] ? ' on' : '') + '" data-st="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sysb"></div>';
+    m.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { S.sysTab = b.dataset.st; renderSystem(); }; });
+    ({ backup: sysBackup, users: sysUsers, log: sysLog, trash: sysTrash })[S.sysTab](document.getElementById('sysb'));
+  }
+  function sysBackup(el) {
+    el.innerHTML = '<div class="panel"><p class="help">লোড হচ্ছে…</p></div>';
+    api('backup_list').then(function (j) {
+      var last = j.items[0];
+      el.innerHTML = '<div class="panel"><h3>🛡 ব্যাকআপ</h3><p class="help">প্রতিদিন প্রথমবার সফটওয়্যার খুললেই নিজে থেকে একটা ব্যাকআপ হয় (শেষ ১৪টি রাখা হয়)। এতে সব শিক্ষার্থীর তথ্য, ছবি, সেটিংস, প্রত্যয়ন রেজিস্টার আর ইউজার থাকে।' +
+        (S.settings.backup_dir2 ? ' দ্বিতীয় কপি যায়: <b>' + esc(S.settings.backup_dir2) + '</b>' : ' সেটিংস থেকে পেনড্রাইভ বা অন্য ড্রাইভে দ্বিতীয় কপির ফোল্ডার দিতে পারেন।') + '</p>' +
+        (j.zip ? '' : '<div class="warnbox">এই পিসির PHP তে zip চালু নেই, তাই ব্যাকআপ হচ্ছে না।</div>') +
+        '<div class="sys-stat"><div><b>' + (last ? fmtAt(last.at) : '—') + '</b><span>শেষ ব্যাকআপ</span></div><div><b>' + toBn(j.items.length) + 'টি</b><span>সংরক্ষিত</span></div></div>' +
+        '<div class="opt-row"><button class="btn pri" id="bknow">🛡 এখনই ব্যাকআপ নিন</button><label class="btn" style="cursor:pointer">⬆ ব্যাকআপ ফাইল থেকে রিস্টোর<input type="file" id="bkup" accept=".zip" style="display:none"></label></div>' +
+        '<table class="reg"><thead><tr><th>ফাইল</th><th>ধরন</th><th>সময়</th><th>সাইজ</th><th></th></tr></thead><tbody>' +
+        j.items.map(function (b) {
+          var kind = /_auto\./.test(b.name) ? 'অটো' : /_safety\./.test(b.name) ? 'রিস্টোরের আগের অবস্থা' : 'নিজে নেওয়া';
+          return '<tr><td style="font-family:monospace;font-size:12.5px">' + esc(b.name) + '</td><td>' + kind + '</td><td>' + fmtAt(b.at) + '</td><td>' + fmtSize(b.size) + '</td><td style="white-space:nowrap;text-align:right"><a class="btn sm" href="api.php?a=backup_download&name=' + encodeURIComponent(b.name) + '">⬇ ডাউনলোড</a> <button class="btn sm" data-rs="' + esc(b.name) + '">♻ রিস্টোর</button></td></tr>';
+        }).join('') + '</tbody></table>' + (j.items.length ? '' : '<p class="help">এখনো কোনো ব্যাকআপ নেই।</p>') + '</div>';
+      el.querySelector('#bknow').onclick = function () {
+        var b = this; b.disabled = true; toast('ব্যাকআপ নেওয়া হচ্ছে…', 3000);
+        api('backup_create').then(function (k) { toast('ব্যাকআপ হয়েছে ✔ ' + fmtSize(k.created.size) + (k.created.copied_to ? ', কপি: ' + k.created.copied_to : ''), 4000); sysBackup(el); }).catch(function () { b.disabled = false; });
+      };
+      function confirmRestore(label, run) {
+        var bg = modal('<h2>রিস্টোর নিশ্চিত করুন</h2><p><b>' + esc(label) + '</b> এর সময়ের অবস্থায় সব তথ্য ফিরে যাবে। এর পরে যা বদলানো হয়েছে তা চলে যাবে।</p><p class="help">ভয় নেই: রিস্টোরের ঠিক আগের অবস্থার একটা ব্যাকআপ নিজে থেকে রাখা হবে, ভুল হলে সেটা দিয়ে আবার ফেরা যাবে।</p>' +
+          '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">♻ রিস্টোর করুন</button></div>');
+        bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+        bg.querySelector('[data-x=yes]').onclick = function () {
+          this.disabled = true; toast('রিস্টোর হচ্ছে…', 4000);
+          run().then(function () { bg.remove(); toast('রিস্টোর হয়েছে ✔', 4000); return load(); }).catch(function () { bg.remove(); });
+        };
+      }
+      el.querySelectorAll('[data-rs]').forEach(function (b) { b.onclick = function () { confirmRestore(b.dataset.rs, function () { return api('backup_restore', { name: b.dataset.rs }); }); }; });
+      el.querySelector('#bkup').onchange = function (e) {
+        var f = e.target.files[0]; if (!f) return;
+        confirmRestore(f.name, function () { var fd = new FormData(); fd.append('file', f); return api('backup_restore', fd); });
+      };
+    });
+  }
+  function sysUsers(el) {
+    api('users_list').then(function (j) {
+      el.innerHTML = '<div class="panel"><h3>👤 ইউজার</h3><p class="help"><b>অ্যাডমিন</b> সব করতে পারেন। <b>অপারেটর</b> শিক্ষার্থী যোগ ও এডিট, ছবি, প্রিন্ট আর প্রত্যয়ন করতে পারেন; ডিলিট, ইমপোর্ট, সেটিংস আর এই পাতা দেখতে পারেন না।</p>' +
+        '<table class="reg"><thead><tr><th>ইউজারনেম</th><th>নাম</th><th>ভূমিকা</th><th>অবস্থা</th><th>শেষ লগইন</th><th></th></tr></thead><tbody>' +
+        j.users.map(function (u) {
+          return '<tr><td><b>' + esc(u.username) + '</b>' + (S.user && u.id == S.user.id ? ' <span class="tag">আপনি</span>' : '') + '</td><td>' + esc(u.name || '') + '</td><td>' + (u.role === 'admin' ? 'অ্যাডমিন' : 'অপারেটর') + '</td><td>' + (u.active == 1 ? 'সক্রিয়' : '<span style="color:var(--red)">বন্ধ</span>') + '</td><td>' + (u.last_login ? fmtAt(u.last_login) : '—') + '</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-ue="' + u.id + '">✏️ এডিট</button>' + (S.user && u.id == S.user.id ? '' : ' <button class="btn sm" data-ud="' + u.id + '">🗑</button>') + '</td></tr>';
+        }).join('') + '</tbody></table><div class="foot"><button class="btn pri" id="unew">＋ নতুন ইউজার</button></div></div>' +
+        '<div class="panel"><h3>আমার পাসওয়ার্ড বদল</h3><div class="form"><label>বর্তমান পাসওয়ার্ড<input type="password" id="op" autocomplete="current-password"></label><label>নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input type="password" id="np" autocomplete="new-password"></label></div><div class="foot"><button class="btn pri" id="spw">✔ বদলান</button></div></div>';
+      function edit(u) {
+        u = u || { role: 'operator', active: 1 };
+        var bg = modal('<h2>' + (u.id ? 'ইউজার এডিট: ' + esc(u.username) : 'নতুন ইউজার') + '</h2><div class="form">' +
+          '<label>ইউজারনেম (ইংরেজিতে)<input name="username" value="' + esc(u.username || '') + '" autocapitalize="off"></label><label>নাম<input name="name" value="' + esc(u.name || '') + '"></label>' +
+          '<label>ভূমিকা<select name="role"><option value="operator"' + (u.role !== 'admin' ? ' selected' : '') + '>অপারেটর</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>অ্যাডমিন</option></select></label>' +
+          '<label>' + (u.id ? 'নতুন পাসওয়ার্ড (না বদলাতে চাইলে খালি রাখুন)' : 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)') + '<input name="password" type="password" autocomplete="new-password"></label>' +
+          '<label class="chk full"><input type="checkbox" name="active"' + (u.active == 1 ? ' checked' : '') + '> সক্রিয় (টিক তুলে দিলে লগইন করতে পারবে না)</label></div>' +
+          '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">✔ সেভ করুন</button></div>');
+        bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+        bg.querySelector('[data-x=yes]').onclick = function () {
+          var o = { id: u.id || 0 };
+          bg.querySelectorAll('input,select').forEach(function (i) { o[i.name] = i.type === 'checkbox' ? (i.checked ? 1 : 0) : i.value; });
+          api('user_save', o).then(function () { bg.remove(); toast('সেভ হয়েছে ✔'); sysUsers(el); }).catch(function () { });
+        };
+      }
+      el.querySelector('#unew').onclick = function () { edit(null); };
+      el.querySelectorAll('[data-ue]').forEach(function (b) { b.onclick = function () { edit(j.users.find(function (u) { return u.id == b.dataset.ue; })); }; });
+      el.querySelectorAll('[data-ud]').forEach(function (b) {
+        b.onclick = function () {
+          var u = j.users.find(function (x) { return x.id == b.dataset.ud; });
+          var bg = modal('<h2>ইউজার মুছবেন?</h2><p><b>' + esc(u.username) + '</b> আর লগইন করতে পারবে না। (শুধু সাময়িক বন্ধ করতে চাইলে এডিট থেকে “সক্রিয়” টিক তুলে দিন।)</p><div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" style="background:var(--red);border-color:var(--red)" data-x="yes">মুছে ফেলুন</button></div>');
+          bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+          bg.querySelector('[data-x=yes]').onclick = function () { api('user_delete', { id: u.id }).then(function () { bg.remove(); sysUsers(el); }).catch(function () { bg.remove(); }); };
+        };
+      });
+      el.querySelector('#spw').onclick = function () {
+        api('password', { old: el.querySelector('#op').value, password: el.querySelector('#np').value }).then(function () { toast('পাসওয়ার্ড বদলানো হয়েছে ✔'); el.querySelector('#op').value = el.querySelector('#np').value = ''; });
+      };
+    });
+  }
+  function sysLog(el) {
+    var q = S.logQ || '';
+    el.innerHTML = '<div class="panel"><h3>🕘 কাজের লগ</h3><p class="help">কে কখন কোন শিক্ষার্থীর কী বদলেছে, কে ডিলিট বা প্রিন্ট করেছে, সব এখানে থাকে। নাম, আইডি বা ইউজারনেম দিয়ে খুঁজুন।</p>' +
+      '<div class="bar" style="max-width:460px;margin-bottom:12px"><div class="search">' + ic('search') + '<input type="search" style="padding-right:14px" id="lq" placeholder="খুঁজুন" value="' + esc(q) + '"></div></div><div id="lres"><p class="help">লোড হচ্ছে…</p></div></div>';
+    var t = null;
+    function run() {
+      api('logs&limit=400&q=' + encodeURIComponent(S.logQ || '')).then(function (j) {
+        el.querySelector('#lres').innerHTML = j.items.length ? '<div style="max-height:64vh;overflow:auto"><table class="reg"><thead><tr><th>সময়</th><th>ইউজার</th><th>কাজ</th><th>কার</th><th>বিস্তারিত</th></tr></thead><tbody>' +
+          j.items.map(function (r) { return '<tr><td style="white-space:nowrap">' + fmtAt(r.at) + '</td><td>' + esc(r.username || '') + '</td><td><span class="tag act-' + esc(r.action) + '">' + esc(ACT_BN[r.action] || r.action) + '</span></td><td>' + esc(r.target || '') + '</td><td style="font-size:13px">' + esc(r.detail || '') + '</td></tr>'; }).join('') +
+          '</tbody></table></div>' : '<p class="help">কিছু পাওয়া যায়নি।</p>';
+      });
+    }
+    el.querySelector('#lq').oninput = function (e) { S.logQ = e.target.value; clearTimeout(t); t = setTimeout(run, 300); };
+    run();
+  }
+  function sysTrash(el) {
+    api('trash_list').then(function (j) {
+      S.trashCount = j.items.length;
+      el.innerHTML = '<div class="panel"><h3>🗑 ট্র্যাশ</h3><p class="help">ডিলিট করা শিক্ষার্থী ছবিসহ এখানে ৩০ দিন থাকে, তারপর নিজে থেকে মুছে যায়। “ফেরত আনুন” চাপলে আগের আইডিসহ তালিকায় ফিরে আসবে (সেই আইডি ততদিনে অন্য কেউ পেয়ে থাকলে নতুন আইডি পাবে)।</p>' +
+        (j.items.length ? '<table class="reg"><thead><tr><th></th><th>শিক্ষার্থী</th><th>শ্রেণি</th><th>কে ডিলিট করেছে</th><th>কবে</th><th></th></tr></thead><tbody>' +
+          j.items.map(function (t) {
+            return '<tr><td style="width:52px">' + (t.photo ? '<img src="uploads/photos/' + encodeURIComponent(t.photo) + '" style="width:36px;height:46px;object-fit:cover;border-radius:6px">' : '') + '</td><td><b>' + esc(t.label) + '</b></td><td>' + esc(t['class'] || '') + '</td><td>' + esc(t.username || '') + '</td><td>' + fmtAt(t.at) + '</td><td style="text-align:right;white-space:nowrap"><button class="btn sm pri" data-tr="' + t.id + '">♻ ফেরত আনুন</button> <button class="btn sm" data-tp="' + t.id + '">স্থায়ীভাবে মুছুন</button></td></tr>';
+          }).join('') + '</tbody></table>' : '<p class="help">ট্র্যাশ খালি।</p>') + '</div>';
+      el.querySelectorAll('[data-tr]').forEach(function (b) {
+        b.onclick = function () { api('trash_restore', { ids: [b.dataset.tr] }).then(function (k) { S.students = k.students; toast('ফেরত আনা হয়েছে ✔'); sysTrash(el); }); };
+      });
+      el.querySelectorAll('[data-tp]').forEach(function (b) {
+        b.onclick = function () {
+          var bg = modal('<h2>স্থায়ীভাবে মুছবেন?</h2><p>এই শিক্ষার্থীর তথ্য আর ছবি আর ফেরত আনা যাবে না (শুধু পুরনো ব্যাকআপে থাকবে)।</p><div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" style="background:var(--red);border-color:var(--red)" data-x="yes">মুছে ফেলুন</button></div>');
+          bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+          bg.querySelector('[data-x=yes]').onclick = function () { api('trash_purge', { ids: [b.dataset.tp] }).then(function () { bg.remove(); sysTrash(el); }); };
+        };
+      });
+    });
+  }
+
   function renderSettings() {
     var m = document.getElementById('main'), st = S.settings;
     var assets = [['logo', 'লোগো'], ['qr', 'QR কোড ছবি'], ['signature', 'অধ্যক্ষের স্বাক্ষর']];
@@ -1008,7 +1194,7 @@
       '<div class="panel"><h3>PVC প্রিন্ট ক্যালিব্রেশন</h3><p class="help">PVC প্রিন্টে ডিজাইন ডানে/বামে বা উপরে/নিচে সরে গেলে এখানে মিলিমিটারে ঠিক করুন (যেমন 0.5 বা -1)।</p>' +
       '<div class="form" style="grid-template-columns:1fr 1fr 1fr"><label>ডানে সরান (মিমি)<input type="number" step="0.1" name="pvc_offset_x" value="' + esc(st.pvc_offset_x) + '"></label><label>নিচে সরান (মিমি)<input type="number" step="0.1" name="pvc_offset_y" value="' + esc(st.pvc_offset_y) + '"></label><label>স্কেল (%)<input type="number" step="0.5" name="pvc_scale" value="' + esc(st.pvc_scale) + '"></label></div>' +
       '<div class="foot"><button class="btn pri" id="spvc">✔ সেভ করুন</button></div></div>' +
-      '<div class="panel"><h3>পাসওয়ার্ড বদল</h3><div class="form"><label>নতুন পাসওয়ার্ড<input type="password" id="np"></label></div><div class="foot"><button class="btn pri" id="spw">✔ বদলান</button></div></div>' +
+      '<div class="panel"><h3>অটো ব্যাকআপের দ্বিতীয় কপি</h3><p class="help">প্রতিদিনের ব্যাকআপের একটা কপি অন্য জায়গায়ও রাখুন: অন্য ড্রাইভ, পেনড্রাইভ বা Google Drive ফোল্ডার। যেমন <b>D:\\CMAM_Backup</b>। খালি রাখলে শুধু সফটওয়্যারের ভেতরে থাকবে।</p><div class="form"><label class="full">ফোল্ডারের পথ<input name="backup_dir2" value="' + esc(st.backup_dir2 || '') + '" placeholder="D:\\CMAM_Backup"></label></div><div class="foot"><button class="btn pri" id="sbk2">✔ সেভ করুন</button></div></div>' +
       '</div><div><div style="position:sticky;top:80px"><div class="preview-card" style="width:324px;height:514px;margin-bottom:16px" id="sp1"></div><div class="preview-card" style="width:324px;height:514px" id="sp2"></div></div></div></div>';
     function pv() {
       var sample = S.students.find(function (s) { return s.photo && !issues(s).length; }) || S.students[0] || {};
@@ -1042,7 +1228,7 @@
       var o = {}; ['pvc_offset_x', 'pvc_offset_y', 'pvc_scale'].forEach(function (k) { o[k] = +m.querySelector('[name=' + k + ']').value || (k === 'pvc_scale' ? 100 : 0); });
       save(o);
     };
-    document.getElementById('spw').onclick = function () { api('password', { password: document.getElementById('np').value }).then(function () { toast('পাসওয়ার্ড বদলানো হয়েছে ✔'); }); };
+    document.getElementById('sbk2').onclick = function () { save({ backup_dir2: m.querySelector('[name=backup_dir2]').value.trim() }); };
     m.querySelectorAll('[data-up]').forEach(function (b) {
       var inp = m.querySelector('[data-asset=' + b.dataset.up + ']');
       b.onclick = function () { inp.click(); };

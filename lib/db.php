@@ -108,6 +108,7 @@ function default_card_settings() {
         'classes' => "১ম=1\n২য়=2\n৩য়=3\n৪র্থ=4\n৫ম=5\n৬ষ্ঠ=6\n৭ম=7\n৮ম=8\n৯ম=9\n১০ম=10\nআলিম ১ম বর্ষ=11\nআলিম ২য় বর্ষ=12",
         'font_body' => 'SolaimanLipi', 'font_title' => 'Baloo Da 2', 'font_SolaimanLipi' => '', 'font_Nikosh' => '',
         'pvc_offset_x' => 0, 'pvc_offset_y' => 0, 'pvc_scale' => 100,
+        'backup_dir2' => '',
     ];
 }
 

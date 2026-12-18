@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/lib/students.php';
+require __DIR__ . '/lib/system.php';
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -18,32 +18,79 @@ function body() {
     return $b;
 }
 $a = $_GET['a'] ?? '';
-if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV')) $_SESSION['ok'] = 1; // local testing only
+if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['uid'])) { // local testing only
+    $_SESSION['ok'] = 1; $_SESSION['uid'] = 1; $_SESSION['uname'] = 'admin'; $_SESSION['name'] = 'অ্যাডমিন'; $_SESSION['role'] = getenv('CMAM_ROLE') ?: 'admin';
+}
+// actions an operator (non-admin) may not use
+const ADMIN_ONLY = ['delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
+    'logs', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
+    ensure_system_schema();
     if ($a === 'login') {
-        $ok = password_verify(body()['password'] ?? '', password_hash_setting());
-        if ($ok) { $_SESSION['ok'] = 1; out(['ok' => true]); }
-        out(['error' => 'পাসওয়ার্ড ভুল'], 401);
+        $u = user_login(body()['username'] ?? '', body()['password'] ?? '');
+        if ($u) out(['ok' => true, 'user' => current_user()]);
+        usleep(400000);
+        out(['error' => 'ইউজারনেম বা পাসওয়ার্ড ভুল'], 401);
     }
-    if ($a === 'me') out(['ok' => !empty($_SESSION['ok']), 'default_password' => password_verify('admin123', password_hash_setting())]);
-    if (empty($_SESSION['ok'])) out(['error' => 'login'], 401);
+    if ($a === 'me') out(['ok' => !empty($_SESSION['uid']), 'user' => current_user(), 'default_password' => !empty($_SESSION['uid']) && is_admin() && any_default_password()]);
+    if (empty($_SESSION['uid'])) out(['error' => 'login'], 401);
+    if (in_array($a, ADMIN_ONLY, true) && !is_admin()) out(['error' => 'এই কাজটি শুধু অ্যাডমিন করতে পারেন'], 403);
 
     switch ($a) {
         case 'logout':
+            log_action('logout', '', 'লগআউট');
             session_destroy(); out(['ok' => true]);
 
         case 'password':
-            $p = body()['password'] ?? '';
-            if (mb_strlen($p) < 6) out(['error' => 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন'], 400);
-            setting_set('admin_password', password_hash($p, PASSWORD_DEFAULT));
+            change_own_password(body()['old'] ?? '', body()['password'] ?? '');
             out(['ok' => true]);
 
         case 'bootstrap':
             maybe_seed();
+            $auto = backup_auto_if_due();
+            trash_purge(0, 30);
             out([
                 'students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll(),
                 'settings' => card_settings(),
+                'user' => current_user(),
+                'trash_count' => (int)db()->query('SELECT COUNT(*) FROM trash')->fetchColumn(),
+                'auto_backup' => $auto ? $auto['name'] : null,
             ]);
+
+        case 'users_list':
+            out(['users' => users_list()]);
+        case 'user_save':
+            out(['id' => user_save(body()), 'users' => users_list()]);
+        case 'user_delete':
+            user_delete((int)(body()['id'] ?? 0)); out(['users' => users_list()]);
+
+        case 'logs':
+            out(['items' => logs_list($_GET['limit'] ?? 300, trim($_GET['q'] ?? ''))]);
+
+        case 'trash_list':
+            out(['items' => trash_list()]);
+        case 'trash_restore':
+            foreach ((array)(body()['ids'] ?? []) as $tid) trash_restore((int)$tid);
+            out(['students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll(), 'items' => trash_list()]);
+        case 'trash_purge':
+            $n = 0; foreach ((array)(body()['ids'] ?? []) as $tid) $n += trash_purge((int)$tid);
+            log_action('purge', '', $n . ' জন ট্র্যাশ থেকে স্থায়ীভাবে মুছে ফেলা');
+            out(['items' => trash_list()]);
+
+        case 'backup_list':
+            out(['items' => backup_list(), 'dir' => realpath(BACKUP_DIR) ?: BACKUP_DIR, 'zip' => class_exists('ZipArchive')]);
+        case 'backup_create':
+            $b = backup_create('manual'); out(['created' => $b, 'items' => backup_list()]);
+        case 'backup_download':
+            $f = backup_path($_GET['name'] ?? '');
+            header('Content-Type: application/zip');
+            header('Content-Length: ' . filesize($f));
+            header('Content-Disposition: attachment; filename="' . basename($f) . '"');
+            readfile($f); exit;
+        case 'backup_restore':
+            if (!empty($_FILES['file']['tmp_name'])) $safety = backup_restore_file($_FILES['file']['tmp_name']);
+            else $safety = backup_restore_file(backup_path(body()['name'] ?? ''));
+            out(['ok' => true, 'safety' => $safety]);
 
         case 'cert_next':
             out(['seq' => cert_last_seq() + 1]);
@@ -59,6 +106,7 @@ try {
                 ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '']);
             $cid = (int)$pdo->lastInsertId();
             $pdo->commit();
+            log_action('cert', trim(($in['student_id'] ?? '') . ' ' . ($in['name_bn'] ?? '')), 'প্রত্যয়ন প্রিন্ট: ' . $memo);
             out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid]);
 
         case 'cert_body':
@@ -73,16 +121,16 @@ try {
             out(['item' => $st->fetch()]);
 
         case 'save':
+            $old = !empty(body()['id']) ? get_student((int)body()['id']) : null;
             $id = upsert_student(body());
-            out(['student' => get_student($id)]);
+            $new = get_student($id);
+            if ($old) { $d = student_diff($old, $new); if ($d !== '') log_action('edit', student_label($new), $d); }
+            else log_action('add', student_label($new), 'নতুন শিক্ষার্থী যোগ');
+            out(['student' => $new]);
 
         case 'delete':
             $ids = array_map('intval', body()['ids'] ?? []);
-            foreach ($ids as $id) {
-                $s = get_student($id);
-                if ($s) delete_photo_files($s['photo']);
-                db()->prepare('DELETE FROM students WHERE id=?')->execute([$id]);
-            }
+            foreach ($ids as $id) { $s = get_student($id); if ($s) trash_student($s); }
             out(['ok' => true, 'deleted' => count($ids)]);
 
         case 'renumber':
@@ -105,7 +153,8 @@ try {
             if (!$s || empty($_FILES['file'])) out(['error' => 'শিক্ষার্থী বা ফাইল পাওয়া যায়নি'], 400);
             $name = save_photo_upload($_FILES['file']['tmp_name'], 'st' . $id);
             delete_photo_files($s['photo']);
-            db()->prepare('UPDATE students SET photo=?, updated_at=? WHERE id=?')->execute([$name, now(), $id]);
+            db()->prepare('UPDATE students SET photo=?, photo_pos=NULL, updated_at=? WHERE id=?')->execute([$name, now(), $id]);
+            log_action('photo', student_label($s), 'ছবি বদল');
             out(['student' => get_student($id)]);
 
         case 'photo_file':
@@ -151,17 +200,20 @@ try {
         case 'import':
             $b = body();
             $pdo = db();
+            if (!empty($b['replace']) && class_exists('ZipArchive')) backup_create('safety');
             $pdo->beginTransaction();
             if (!empty($b['replace'])) $pdo->exec('DELETE FROM students');
             $n = 0;
             foreach ($b['rows'] ?? [] as $row) { unset($row['id']); upsert_student($row, empty($row['student_id'])); $n++; }
             $pdo->commit();
+            log_action('import', '', $n . ' জন এক্সেল থেকে ইমপোর্ট' . (!empty($b['replace']) ? ' (আগের তালিকা বাদ দিয়ে)' : ''));
             out(['imported' => $n]);
 
         case 'settings':
             $cur = card_settings();
             foreach (body() as $k => $v) if (array_key_exists($k, default_card_settings())) $cur[$k] = $v;
             setting_set('card', $cur);
+            log_action('settings', '', 'সেটিংস বদল: ' . implode(', ', array_keys(body())));
             out(['settings' => $cur]);
 
         case 'asset':
@@ -197,5 +249,5 @@ try {
     out(['error' => 'unknown action'], 404);
 } catch (Throwable $e) {
     if (db()->inTransaction()) db()->rollBack();
-    out(['error' => $e->getMessage()], 500);
+    out(['error' => $e->getMessage()], $e instanceof RuntimeException ? 400 : 500);
 }

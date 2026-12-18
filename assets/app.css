@@ -238,3 +238,17 @@ a.btn{color:var(--ink);text-decoration:none}
 .pos-bar label{display:flex;align-items:center;gap:6px;margin:0}.pos-bar input[type=range]{width:110px;accent-color:var(--leaf)}
 .btn.sm{padding:4px 10px;font-size:12.5px}
 table.reg{width:100%;border-collapse:collapse;font-size:14px}table.reg th,table.reg td{padding:8px 10px;border-bottom:1px solid #e3e9e5;text-align:left;vertical-align:middle}table.reg th{font-weight:600;color:var(--mut);background:#f6f8f6;position:sticky;top:0}
+/* system page */
+.sys-stat{display:flex;gap:28px;margin:6px 0 14px}.sys-stat div{display:flex;flex-direction:column}.sys-stat b{font-size:20px;color:var(--ink)}.sys-stat span{font-size:12.5px;color:var(--mut)}
+.tag.act-delete,.tag.act-purge{background:var(--redT);color:var(--red)}.tag.act-edit,.tag.act-photo{background:var(--amberT);color:var(--amber)}
+.tag.act-add,.tag.act-restore,.tag.act-cert,.tag.act-backup{background:#e3f1e9;color:var(--leaf)}.tag.act-login,.tag.act-logout{background:#eef1ef;color:var(--mut)}
+body.is-operator .admin-only,body.is-operator #pdel,body.is-operator [data-x=del]{display:none!important}
+/* verify mode */
+.vhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.vprog{color:var(--mut);font-size:14px}.vprog b{color:var(--ink);font-size:18px}
+.vbar{height:4px;background:#e6ece8;border-radius:4px;margin:6px 0 18px;overflow:hidden}.vbar i{display:block;height:100%;background:var(--leaf);transition:width .25s}
+.vgrid{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+.vphoto img,.vphoto .nophoto{width:230px;height:296px;object-fit:cover;border-radius:14px;display:grid;place-items:center;background:#eef2ef;color:var(--mut);box-shadow:0 2px 10px rgba(14,59,44,.12)}
+.vid{text-align:center;margin-top:10px;font-weight:700;letter-spacing:1px;color:var(--ink)}
+.form label.q input,.form label.q select,.form label.q textarea{background:#fff8e1;border-color:#e8c766}
+@media (max-width:760px){.vgrid{grid-template-columns:1fr}.vphoto img,.vphoto .nophoto{width:160px;height:206px;margin:0 auto}}
+.sys-tabs .stat{align-items:center}.side-foot .who{color:#fff;font-weight:600}.side-foot span{white-space:nowrap}

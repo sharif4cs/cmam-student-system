@@ -4,7 +4,7 @@ require_once __DIR__ . '/students.php';
 
 const ROOT_DIR = __DIR__ . '/..';
 const BACKUP_DIR = ROOT_DIR . '/data/backups';
-const BACKUP_TABLES = ['students', 'settings', 'certificates', 'users', 'logs', 'trash'];
+const BACKUP_TABLES = ['students', 'settings', 'certificates', 'users', 'logs', 'trash', 'attendance', 'alumni'];
 
 function ensure_system_schema() {
     static $done = false;

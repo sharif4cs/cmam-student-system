@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/lib/system.php';
+require __DIR__ . '/lib/promotion.php';
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -23,9 +23,9 @@ if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['u
 }
 // actions an operator (non-admin) may not use
 const ADMIN_ONLY = ['delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
-    'logs', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
+    'logs', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
-    ensure_system_schema();
+    ensure_system_schema(); ensure_attendance_schema(); ensure_alumni_schema();
     if ($a === 'login') {
         $u = user_login(body()['username'] ?? '', body()['password'] ?? '');
         if ($u) out(['ok' => true, 'user' => current_user()]);
@@ -56,6 +56,23 @@ try {
                 'trash_count' => (int)db()->query('SELECT COUNT(*) FROM trash')->fetchColumn(),
                 'auto_backup' => $auto ? $auto['name'] : null,
             ]);
+
+        case 'att_day':
+            out(['items' => att_day($_GET['day'] ?? date('Y-m-d'))]);
+        case 'att_mark':
+            $r = att_mark(body()['day'] ?? date('Y-m-d'), body()['code'] ?? '', !isset(body()['present']) || body()['present'], body()['method'] ?? 'manual');
+            out(['student' => $r['student'], 'already' => $r['already'], 'time' => $r['time']]);
+        case 'att_many':
+            $n = att_mark_many(body()['day'] ?? date('Y-m-d'), (array)(body()['ids'] ?? []), !empty(body()['present']));
+            out(['count' => $n, 'items' => att_day(body()['day'] ?? date('Y-m-d'))]);
+        case 'att_month':
+            out(att_month($_GET['ym'] ?? date('Y-m'), $_GET['class'] ?? ''));
+
+        case 'promote':
+            $r = promote_students(trim(body()['session'] ?? ''), (array)(body()['moves'] ?? []), !empty(body()['clear_roll']));
+            out($r + ['students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll(), 'settings' => card_settings()]);
+        case 'alumni_list':
+            out(['items' => alumni_list()]);
 
         case 'users_list':
             out(['users' => users_list()]);

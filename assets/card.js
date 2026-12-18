@@ -206,7 +206,8 @@
       user: '<circle cy="-3.5" r="4.2" fill="#fff"/><path d="M-7.5,7 C-7.5,1 7.5,1 7.5,7 Z" fill="#fff"/>',
       id: '<rect x="-8" y="-6" width="16" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="-3" cy="-1" r="2" fill="#fff"/><path d="M1,-2 H5 M1,2 H5 M-6,3.5 H0" stroke="#fff" stroke-width="1.4"/>',
       book: '<path d="M-8,-5 Q-4,-7 0,-5 Q4,-7 8,-5 V6 Q4,4 0,6 Q-4,4 -8,6 Z" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M0,-5 V6" stroke="#fff" stroke-width="1.4"/>',
-      phone: ICONS.phone
+      phone: ICONS.phone,
+      cal: '<rect x="-7.5" y="-6" width="15" height="13" rx="2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M-7.5,-1.5 H7.5 M-3.5,-8.5 V-4 M3.5,-8.5 V-4" stroke="#fff" stroke-width="1.6"/><rect x="-4" y="1" width="3" height="3" fill="#fff"/>'
     };
     return I[kind];
   }
@@ -283,6 +284,8 @@
     s += '<rect x="120" y="563.2" width="300" height="1.6" fill="url(#cm-goldH)"/>' + diamond(270, 564, 4.5);
     // details, left to right
     var rows = d.rows || [['user', 'পিতার নাম', d.father], ['id', 'স্টুডেন্ট আইডি', d.id], ['book', 'শ্রেণি', d.cls], ['phone', 'মোবাইল', d.mobile]];
+    // five rows (date of birth added): start a little higher and pack tighter, same last line
+    if (rows.length > 4) { RY = noSig ? 600 : 598; RS = noSig ? 38 : 31; }
     rows.forEach(function (r2, i) {
       var y = RY + i * RS, v = r2[2] == null ? '' : String(r2[2]);
       var latin = /^[\x00-\x7F\u2013\u2014 ]*$/.test(v);
@@ -291,7 +294,7 @@
       s += '<text x="92" y="' + y + '" font-family="' + F.body + '" font-weight="500" font-size="24" fill="#6b5d3c">' + r2[1] + '</text>';
       s += '<text x="240" y="' + y + '" font-family="' + F.body + '" font-weight="700" font-size="24" fill="#b38a2a">:</text>';
       s += '<text x="254" y="' + y + '" font-family="' + (latin ? 'Poppins' : F.body) + '" font-weight="600" font-size="' + (latin ? 23.5 : 25.5) + '" fill="' + TX + '" data-fit="236">' + esc(v) + '</text>';
-      if (i < 3) s += '<rect x="92" y="' + (y + 14) + '" width="394" height=".8" fill="#e8dfc8"/>';
+      if (i < rows.length - 1) s += '<rect x="92" y="' + (y + 14) + '" width="394" height=".8" fill="#e8dfc8"/>';
     });
     // signature
     if (!noSig) {
@@ -515,8 +518,8 @@
       if (i < 2) s += '<rect x="138" y="' + (y + 13) + '" width="300" height=".8" fill="#e8dfc8"/>';
     });
     // QR (left) + signature (right)
-    s += '<rect x="62" y="478" width="168" height="168" rx="14" fill="#fff" stroke="url(#cm-goldS)" stroke-width="3" filter="url(#cm-shadow)"/>';
-    if (cfg.qr) s += '<image href="' + cfg.qr + '" x="72" y="488" width="148" height="148" preserveAspectRatio="xMidYMid meet"/>';
+    s += '<rect x="54" y="470" width="184" height="184" rx="14" fill="#fff" stroke="url(#cm-goldS)" stroke-width="3" filter="url(#cm-shadow)"/>';
+    if (cfg.qr) s += '<image href="' + cfg.qr + '" x="62" y="478" width="168" height="168" preserveAspectRatio="xMidYMid meet"/>';
     if (cfg.signature) s += '<image href="' + cfg.signature + '" x="264" y="526" width="196" height="58" preserveAspectRatio="xMidYMid meet"/>';
     else s += '<g transform="translate(361,552) scale(.8) translate(-292,-686)">' + signaturePlaceholder() + '</g>';
     s += '<rect x="284" y="586" width="154" height="1.4" fill="#8a7a55"/>';

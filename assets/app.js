@@ -442,7 +442,7 @@
   }
   function openEdit(s) {
     var isNew = !s;
-    s = s || { session: S.settings.default_session, needs_check: 0, id_manual: 0, post_office: S.settings.def_post_office || '', upazila: S.settings.def_upazila || '', district: S.settings.def_district || '' };
+    s = s || { session: S.settings.default_session, needs_check: 0, id_manual: 0 };
     var f = '<div class="form">';
     FIELDS.forEach(function (fd) {
       var v = s[fd[0]] == null ? '' : s[fd[0]];
@@ -648,8 +648,9 @@
 
   function printCards(list, mode, side, order, toData) {
     var cfg = cardCfg();
+    var isStaff = !!toData;
     toData = toData || cardData;
-    var backSvg = CMCard.back(cfg, { bleed: mode === 'a4' ? 30 : 0 });
+    var backSvg = CMCard.back(cfg, { bleed: mode === 'a4' ? 30 : 0, staff: isStaff });
     var html = '', css;
     if (mode === 'pvc') {
       var ox = +S.settings.pvc_offset_x || 0, oy = +S.settings.pvc_offset_y || 0, sc = (+S.settings.pvc_scale || 100) / 100;
@@ -1470,11 +1471,12 @@
 
   /* ---------- teachers ---------- */
   function teacherCard(t) {
+    // same layout as the student card (navy colour), all text in English, Index No instead of teacher ID
     var staff = t.staff_type === 'কর্মচারী';
-    var mid = t.subject ? ['book', 'বিষয়', t.subject] : (t.blood_group ? ['book', 'রক্তের গ্রুপ', t.blood_group] : null);
-    return { staff: true, name: t.name_bn || t.name_en || '', designation: t.designation || '', id: t.staff_id || '', photo: photoUrl(t), pos: t.photo_pos || '',
-      title: staff ? 'কর্মচারী পরিচয়পত্র' : 'শিক্ষক পরিচয়পত্র',
-      rows: [['id', staff ? 'কর্মচারী আইডি' : 'শিক্ষক আইডি', t.staff_id || ''], mid, ['phone', 'মোবাইল', toEn(t.mobile || '')]].filter(Boolean) };
+    var mid = t.subject ? ['book', 'Subject', t.subject] : ['book', 'Blood Group', t.blood_group || ''];
+    return { staff: true, name: t.name_en || t.name_bn || '', designation: t.designation || '', id: t.staff_id || '', photo: photoUrl(t), pos: t.photo_pos || '',
+      title: staff ? 'STAFF ID CARD' : 'TEACHER ID CARD',
+      rows: [['user', 'Designation', t.designation || ''], ['id', 'Index No', toEn(t.mpo_index || '')], mid, ['phone', 'Mobile', toEn(t.mobile || '')]] };
   }
   var TFIELDS = [['name_bn', 'নাম (বাংলা) *'], ['name_en', 'Name (English)'], ['staff_type', 'শিক্ষক / কর্মচারী'], ['designation', 'পদবি (যেমন সহকারী শিক্ষক)'], ['subject', 'বিষয়'], ['dob', 'জন্ম তারিখ'], ['mpo_index', 'MPO ইনডেক্স নং'], ['mobile', 'মোবাইল'], ['email', 'ইমেইল'], ['blood_group', 'রক্তের গ্রুপ'], ['joining_date', 'যোগদানের তারিখ'], ['nid', 'জাতীয় পরিচয়পত্র নং'], ['staff_id', 'শিক্ষক আইডি (খালি রাখলে নিজে থেকে)'], ['sort_order', 'তালিকায় ক্রম (১, ২, ৩…)'], ['address', 'ঠিকানা']];
   function renderTeachers() {

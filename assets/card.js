@@ -51,6 +51,9 @@
       '<clipPath id="cm-photoClip"><rect x="184" y="316" width="172" height="172" rx="12"/></clipPath>' +
       '<clipPath id="cm-archClip"><path d="M178,520 V404 A92,92 0 0 1 362,404 V520 Z"/></clipPath>' +
       '<radialGradient id="cm-stBg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#145a3c"/><stop offset=".65" stop-color="#0b3d29"/><stop offset="1" stop-color="#06271a"/></radialGradient>' +
+      '<linearGradient id="cm-navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3474"/><stop offset="1" stop-color="#0a1635"/></linearGradient>' +
+      '<linearGradient id="cm-navyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#223c86"/><stop offset="1" stop-color="#0e1e4a"/></linearGradient>' +
+      '<pattern id="cm-starN" patternUnits="userSpaceOnUse" width="64" height="64">' + starTile().replace(/#043a17/g, '#050d24').replace(/#2f8f4e/g, '#4a64b0') + '</pattern>' +
       '<clipPath id="cm-domeClip"><path d="' + onionWin(RW.cx, RW.top, RW.w, RW.shoulder, RW.bottom) + '"/></clipPath>' +
       '</defs></svg>';
   }
@@ -593,15 +596,26 @@
     return s;
   }
 
+  /* staff (teachers & employees): same layout as the student card, recoloured royal navy + gold */
+  var NAVY_SWAP = [
+    ['url(#cm-greenR)', 'url(#cm-navyR)'], ['url(#cm-green)', 'url(#cm-navy)'], ['url(#cm-star)', 'url(#cm-starN)'],
+    ['#0b4f2b', '#13275c'], ['#0b5d2a', '#13275c'], ['#2e8b45', '#2f4f9e'], ['#064d1f', '#0d1d47'], ['#0a4a27', '#0d1d47'],
+    ['#f2f8f3', '#f1f4fb'], ['#edf6ef', '#eef2fa'], ['#55625a', '#56607a']
+  ];
+  function navy(svg) {
+    NAVY_SWAP.forEach(function (p) { svg = svg.split(p[0]).join(p[1]); });
+    return svg;
+  }
   function front(d, cfg, opt) {
-    if (d && d.staff) return frontStaff(d, cfg, opt);
     var t = (cfg && cfg.card_theme) || 'final';
+    if (d && d.staff) return navy(t === 'royal' ? frontB(d, cfg, opt) : frontA(d, cfg, opt, t === 'final'));
     if (t === 'royal') return frontB(d, cfg, opt);
     return frontA(d, cfg, opt, t === 'final');
   }
   function back(cfg, opt) {
     var t = (cfg && cfg.card_theme) || 'final';
-    return (t === 'royal' ? backB : t === 'classic' ? backA : backF)(cfg, opt);
+    var s = (t === 'royal' ? backB : t === 'classic' ? backA : backF)(cfg, opt);
+    return opt && opt.staff ? navy(s) : s;
   }
 
   /* shrink any text marked data-fit that is wider than allowed */

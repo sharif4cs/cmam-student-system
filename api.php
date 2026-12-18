@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/lib/sms.php';
+require __DIR__ . '/lib/registration.php';
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
 session_name('CMAMSESS');
@@ -27,10 +27,10 @@ if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['u
     $_SESSION['ok'] = 1; $_SESSION['uid'] = 1; $_SESSION['uname'] = 'admin'; $_SESSION['name'] = 'অ্যাডমিন'; $_SESSION['role'] = getenv('CMAM_ROLE') ?: 'admin';
 }
 // actions an operator (non-admin) may not use
-const ADMIN_ONLY = ['delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
+const ADMIN_ONLY = ['reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
     'logs', 'clone_site', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
-    ensure_system_schema(); init_new_site(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema();
+    ensure_system_schema(); init_new_site(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema(); ensure_reg_schema();
     // requests that change data must come from this app (a custom header cannot be sent by another site)
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_SERVER['HTTP_X_CMAM'])) out(['error' => 'অনুমতি নেই'], 403);
     if ($a === 'login') {
@@ -166,13 +166,38 @@ try {
             $pdo = db();
             $pdo->beginTransaction();
             $seq = cert_last_seq() + 1;
-            $memo = str_replace('{n}', bn_digits(str_pad((string)$seq, 3, '0', STR_PAD_LEFT)), (string)($in['memo_tpl'] ?? ''));
+            $num = str_pad((string)$seq, 3, '0', STR_PAD_LEFT);
+            $memo = str_replace('{n}', ($in['lang'] ?? '') === 'en' ? $num : bn_digits($num), (string)($in['memo_tpl'] ?? ''));
             $pdo->prepare('INSERT INTO certificates (seq, memo, kind, student_db_id, student_id, name_bn, class, issued_at, body) VALUES (?,?,?,?,?,?,?,?,?)')
                 ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '']);
             $cid = (int)$pdo->lastInsertId();
             $pdo->commit();
             log_action('cert', trim(($in['student_id'] ?? '') . ' ' . ($in['name_bn'] ?? '')), 'প্রত্যয়ন প্রিন্ট: ' . $memo);
             out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid]);
+
+        case 'teacher_batches':
+            out(['batches' => teacher_batches()]);
+        case 'teacher_load':
+            out(['loaded' => teacher_load(body()['file'] ?? '')]);
+        case 'reg_batches':
+            out(['batches' => reg_batches()]);
+        case 'reg_load':
+            out(['loaded' => reg_load(body()['file'] ?? '')]);
+        case 'reg_list':
+            out(['items' => reg_list()]);
+        case 'reg_apply':
+            $in = body();
+            out(reg_apply((int)($in['pid'] ?? 0), (string)($in['action'] ?? ''), (int)($in['sid'] ?? 0), $in));
+        case 'reg_apply_many':
+            // many at once (e.g. all sure matches, or all remaining as new); safety backup first
+            $in = body();
+            backup_create('safety');
+            $done = 0; $err = [];
+            foreach (($in['items'] ?? []) as $it) {
+                try { reg_apply((int)$it['pid'], (string)$it['action'], (int)($it['sid'] ?? 0), $it); $done++; }
+                catch (Throwable $e) { $err[] = $e->getMessage(); }
+            }
+            out(['done' => $done, 'errors' => $err]);
 
         case 'cert_body':
             db()->prepare('UPDATE certificates SET body=? WHERE id=?')->execute([body()['body'] ?? '', (int)(body()['id'] ?? 0)]);

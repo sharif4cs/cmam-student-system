@@ -35,9 +35,11 @@ function db() {
 const STUDENT_FIELDS = [
     'student_id', 'class_serial', 'name_bn', 'name_en', 'father', 'mother', 'class', 'section', 'roll',
     'mobile', 'session', 'blood_group', 'photo', 'photo_src', 'remarks', 'needs_check', 'excel_serial', 'id_manual',
-    'gender', 'village', 'ward', 'post_office', 'upazila', 'district', 'photo_pos', 'dob'
+    'gender', 'village', 'ward', 'post_office', 'upazila', 'district', 'photo_pos', 'dob',
+    'reg_no', 'board_id', 'birth_reg', 'father_en', 'mother_en', 'reg_session', 'reg_photo', 'village_en'
 ];
-const EXTRA_COLUMNS = ['gender', 'village', 'ward', 'post_office', 'upazila', 'district', 'photo_pos', 'dob'];
+const EXTRA_COLUMNS = ['gender', 'village', 'ward', 'post_office', 'upazila', 'district', 'photo_pos', 'dob',
+    'reg_no', 'board_id', 'birth_reg', 'father_en', 'mother_en', 'reg_session', 'reg_photo', 'village_en'];
 
 function ensure_schema($pdo) {
     $mysql = cfg()['driver'] === 'mysql';
@@ -120,6 +122,18 @@ function default_card_settings() {
         'sms_due' => '{নাম} এর {মাস} মাসের বেতন বাকি। অনুগ্রহ করে পরিশোধ করুন। -চৌমুহনী মাদ্রাসা',
         'fee_monthly' => "*=300",
         'fee_heads' => "ভর্তি ফি\nপরীক্ষা ফি\nসেশন ফি\nআইডি কার্ড ফি\nঅন্যান্য",
+        // default address for every student (editable per student)
+        'def_post_office' => 'নুরাবাদ - ৮৩৪০', 'def_upazila' => 'চরফ্যাশন', 'def_district' => 'ভোলা',
+        'def_post_office_en' => 'Nurabad - 8340', 'def_upazila_en' => 'Charfashion', 'def_district_en' => 'Bhola',
+        // language of student info on the ID card and of certificates: bn | en
+        'card_lang' => 'bn', 'cert_lang' => 'bn',
+        'name_dict' => '',
+        'principal_en' => 'Principal', 'pad_sign_place_en' => 'Charfashion, Bhola',
+        'cert_memo_tpl_en' => 'CMAM/{year}/{class}/{n}',
+        'cert_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, is a regular student of Class {class} of this institution. {His} roll number is {roll}. {His} character and conduct are commendable. This certificate is issued at {his} request for necessary use.',
+        'cert_wish_en' => 'I wish {him} every success in life.',
+        'test_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, was a regular student of Class {class} of this madrasah in the session {session}. {His} roll number was {roll} and {his} date of birth is {dob}. To the best of my knowledge, {he} did not take part in any activity against the state or society. {His} character and conduct are very good.',
+        'tc_body_en' => 'This is to certify that {name}, {son} of {father} and {mother}, Village: {village}, Ward No: {ward}, Post Office: {post}, Upazila: {upazila}, District: {district}, was a regular student of Class {class} of this madrasah. {His} roll number was {roll} and {his} date of birth is {dob}. On the application of {his} guardian and on clearance of all dues, this Transfer Certificate is issued to {him}. Reason for leaving: ....................................',
     ];
 }
 

@@ -11,6 +11,15 @@ function password_hash_setting() {
 function save_photo_upload($tmp, $basename) {
     $info = @getimagesize($tmp);
     if (!$info) throw new Exception('ছবি পড়া যায়নি');
+    if (!function_exists('imagecreatefromstring')) {
+        // PHP image library (GD) is off: keep the file as it is
+        $name = $basename . '_' . time() . mt_rand(100, 999) . '.jpg';
+        copy($tmp, __DIR__ . '/../uploads/photos/' . $name);
+        $odir = __DIR__ . '/../uploads/originals/';
+        if (!is_dir($odir)) @mkdir($odir, 0775, true);
+        copy($tmp, $odir . $name);
+        return $name;
+    }
     $src = @imagecreatefromstring(file_get_contents($tmp));
     if (!$src) throw new Exception('ছবি পড়া যায়নি');
     $w = imagesx($src); $h = imagesy($src);
@@ -87,6 +96,8 @@ function upsert_student($in, $autoId = true) {
         return $id;
     }
     $s['created_at'] = now();
+    $cfg = card_settings();
+    foreach (['post_office', 'upazila', 'district'] as $k) if (trim((string)($s[$k] ?? '')) === '') $s[$k] = $cfg['def_' . $k] ?? '';
     $cols = implode(',', array_keys($s));
     $qs = implode(',', array_fill(0, count($s), '?'));
     $pdo->prepare("INSERT INTO students ($cols) VALUES ($qs)")->execute(array_values($s));

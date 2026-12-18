@@ -2,7 +2,7 @@
 /* Teachers & staff. */
 require_once __DIR__ . '/fees.php';
 
-const TEACHER_FIELDS = ['staff_id', 'name_bn', 'name_en', 'designation', 'subject', 'mobile', 'email', 'blood_group', 'joining_date', 'nid', 'address', 'photo', 'photo_pos', 'sort_order', 'active'];
+const TEACHER_FIELDS = ['staff_id', 'name_bn', 'name_en', 'designation', 'subject', 'mobile', 'email', 'blood_group', 'joining_date', 'nid', 'address', 'photo', 'photo_pos', 'sort_order', 'active', 'dob', 'mpo_index', 'staff_type'];
 function ensure_teacher_schema() {
     static $done = false;
     if ($done) return; $done = true;
@@ -12,6 +12,33 @@ function ensure_teacher_schema() {
     $tail = $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
     $cols = implode(', ', array_map(function ($c) use ($txt) { return in_array($c, ['sort_order', 'active']) ? "$c INT" : "$c $txt"; }, TEACHER_FIELDS));
     db()->exec("CREATE TABLE IF NOT EXISTS teachers (id $pk, $cols, created_at $txt, updated_at $txt)$tail");
+    $have = table_columns('teachers');
+    foreach (TEACHER_FIELDS as $c) if (!in_array($c, $have, true)) db()->exec("ALTER TABLE teachers ADD COLUMN $c " . (in_array($c, ['sort_order', 'active']) ? 'INT' : $txt));
+}
+/* staff lists prepared from the MPO sheet: data/reg_import/staff_*.json */
+function teacher_batches() {
+    ensure_teacher_schema();
+    $out = [];
+    foreach (glob(__DIR__ . '/../data/reg_import/staff_*.json') ?: [] as $f) {
+        $j = json_decode(file_get_contents($f), true);
+        $idx = array_filter(array_column($j['records'] ?? [], 'mpo_index'));
+        $done = 0;
+        foreach ($idx as $i) { $c = db()->prepare('SELECT COUNT(*) FROM teachers WHERE mpo_index=?'); $c->execute([$i]); $done += (int)$c->fetchColumn() > 0 ? 1 : 0; }
+        $out[] = ['file' => basename($f), 'title' => $j['title'] ?? basename($f), 'count' => count($j['records'] ?? []), 'loaded' => $done];
+    }
+    return $out;
+}
+function teacher_load($file) {
+    $path = __DIR__ . '/../data/reg_import/' . basename($file);
+    if (!is_file($path)) throw new RuntimeException('ফাইল পাওয়া যায়নি');
+    $j = json_decode(file_get_contents($path), true);
+    $n = 0;
+    foreach ($j['records'] ?? [] as $r) {
+        if (!empty($r['mpo_index'])) { $c = db()->prepare('SELECT COUNT(*) FROM teachers WHERE mpo_index=?'); $c->execute([$r['mpo_index']]); if ($c->fetchColumn()) continue; }
+        teacher_save($r); $n++;
+    }
+    log_action('teacher_load', basename($file), $n . ' জন শিক্ষক-কর্মচারী যোগ');
+    return $n;
 }
 function teacher_list() { ensure_teacher_schema(); return db()->query('SELECT * FROM teachers ORDER BY COALESCE(sort_order, 999), id')->fetchAll(); }
 function teacher_get($id) { $st = db()->prepare('SELECT * FROM teachers WHERE id=?'); $st->execute([(int)$id]); return $st->fetch(); }

@@ -309,3 +309,8 @@ tr.void td{color:#aaa;text-decoration:line-through}
 .opt-row input[type=date]{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--surf)}
 @media (max-width:1000px){.fee-grid{grid-template-columns:1fr}.mgrid{grid-template-columns:repeat(4,1fr)}}
 .sms-prev{background:#f3f7f4;border-radius:12px;padding:10px 14px;margin:6px 0 4px;font-size:14px}.sms-prev .help{margin:4px 0 0}
+.cam-row{margin-top:8px}.camwrap{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000;max-width:420px}.camwrap video{width:100%;display:block}
+.camline{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 8px #ff4d4d}
+.pfx{display:grid;grid-template-columns:350px 1fr;gap:22px;align-items:start}.pfx canvas{width:350px;height:450px;border-radius:12px;cursor:grab;touch-action:none;box-shadow:0 0 0 2px var(--brass),0 4px 16px rgba(0,0,0,.15)}
+.pfx-o label{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-weight:600;font-size:14px}.pfx-o input[type=range]{accent-color:var(--leaf)}
+@media (max-width:760px){.pfx{grid-template-columns:1fr}.pfx canvas{width:100%;height:auto}}

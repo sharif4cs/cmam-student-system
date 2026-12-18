@@ -280,3 +280,46 @@ function backup_restore_file($zipPath) {
     log_action('restore', basename($zipPath), 'ব্যাকআপ থেকে রিস্টোর (আগের অবস্থা: ' . $safety['name'] . ')');
     return $safety['name'];
 }
+
+/* ---------- a separate copy of the software for another institution ---------- */
+function clone_site($slug, $title) {
+    require_admin();
+    $slug = strtolower(trim($slug));
+    if (!preg_match('/^[a-z][a-z0-9_-]{2,30}$/', $slug)) throw new RuntimeException('ফোল্ডারের নাম ইংরেজি ছোট অক্ষরে দিন (যেমন abc_school)');
+    $root = realpath(ROOT_DIR);
+    $dest = dirname($root) . DIRECTORY_SEPARATOR . $slug;
+    if (file_exists($dest)) throw new RuntimeException('এই নামে ফোল্ডার আগেই আছে: ' . $dest);
+    $copy = function ($src, $dst) use (&$copy) {
+        if (is_dir($src)) { @mkdir($dst, 0775, true); foreach (scandir($src) as $f) if ($f !== '.' && $f !== '..') $copy("$src/$f", "$dst/$f"); }
+        else copy($src, $dst);
+    };
+    if (!@mkdir($dest, 0775, true)) throw new RuntimeException('ফোল্ডার তৈরি করা যায়নি: ' . $dest);
+    foreach (['index.html', 'api.php', 'setup.php', '.htaccess', 'assets', 'lib'] as $f) if (file_exists("$root/$f")) $copy("$root/$f", "$dest/$f");
+    foreach (['data', 'uploads/photos', 'uploads/originals', 'uploads/assets'] as $d) @mkdir("$dest/$d", 0775, true);
+    copy("$root/data/.htaccess", "$dest/data/.htaccess");
+    if (is_file("$root/uploads/.htaccess")) copy("$root/uploads/.htaccess", "$dest/uploads/.htaccess");
+    $c = cfg();
+    $c['mysql']['name'] = 'cmam_' . preg_replace('/[^a-z0-9_]/', '_', $slug);
+    $conf = "<?php\nreturn [\n    'driver' => " . var_export($c['driver'], true) . ",\n    'sqlite' => __DIR__ . '/data/school.sqlite',\n    'mysql' => " . var_export($c['mysql'], true) . ",\n];\n";
+    file_put_contents("$dest/config.php", $conf);
+    file_put_contents("$dest/data/new_site.json", json_encode(['title' => trim($title)], JSON_UNESCAPED_UNICODE));
+    log_action('clone', $slug, 'নতুন প্রতিষ্ঠানের কপি: ' . $title);
+    return ['folder' => $dest, 'url' => '../' . $slug . '/', 'db' => $c['driver'] === 'mysql' ? $c['mysql']['name'] : 'sqlite'];
+}
+/* first run of a cloned copy: blank institution settings, admin/admin123 */
+function init_new_site() {
+    $f = ROOT_DIR . '/data/new_site.json';
+    if (!is_file($f)) return;
+    $j = json_decode(file_get_contents($f), true) ?: [];
+    $t = trim($j['title'] ?? '');
+    $parts = preg_split('/\s+/u', $t);
+    $half = (int)ceil(count($parts) / 2);
+    setting_set('card', array_merge(default_card_settings(), [
+        'name1' => implode(' ', array_slice($parts, 0, $half)), 'name2' => implode(' ', array_slice($parts, $half)),
+        'address' => '', 'phone' => '', 'email' => '', 'web' => '', 'pad_name_en' => '', 'pad_estd' => '', 'pad_address' => '', 'pad_contact' => '',
+        'pad_sign_place' => '', 'logo' => '', 'signature' => '', 'qr' => '', 'backup_dir2' => '', 'sms_url' => '',
+        'sms_absent' => 'আপনার সন্তান {নাম} আজ {তারিখ} অনুপস্থিত। -' . $t, 'sms_due' => '{নাম} এর {মাস} মাসের বেতন বাকি। -' . $t,
+    ]));
+    setting_set('seeded', true);
+    @unlink($f);
+}

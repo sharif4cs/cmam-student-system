@@ -126,7 +126,10 @@ function default_card_settings() {
 function card_settings() {
     $d = default_card_settings();
     $m = array_merge($d, setting_get('card', []) ?: []);
-    foreach (['signature', 'logo'] as $k) if (empty($m[$k])) $m[$k] = $d[$k];
+    foreach (['signature', 'logo'] as $k) {
+        if (empty($m[$k])) $m[$k] = $d[$k];
+        if ($m[$k] && !is_file(__DIR__ . '/../' . $m[$k])) $m[$k] = '';   // e.g. a new institution without these files yet
+    }
     return $m;
 }
 

@@ -35,7 +35,8 @@
   }
   function api(action, body) {
     var opt = { method: 'POST', credentials: 'same-origin' };
-    if (body instanceof FormData) opt.body = body; else { opt.body = JSON.stringify(body || {}); opt.headers = { 'Content-Type': 'application/json' }; }
+    opt.headers = { 'X-CMAM': '1' };
+    if (body instanceof FormData) opt.body = body; else { opt.body = JSON.stringify(body || {}); opt.headers['Content-Type'] = 'application/json'; }
     return fetch('api.php?a=' + action, opt).then(function (r) {
       return r.json().catch(function () { return { error: 'সার্ভার উত্তর দেয়নি (' + r.status + ')' }; }).then(function (j) {
         if (r.status === 401 && j.error === 'login') { showLogin(); throw new Error('login'); }
@@ -148,7 +149,7 @@
   function showLogin() {
     var st = S.settings || {};
     $app.innerHTML = '<div class="login-wrap"><div class="login-art"><div class="bigarch"><div class="lg">' + (st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CMCard.logoSvg()) + '</div>' +
-      '<h1>চৌমুহনী মাহমুদিয়া<br>আলিম মাদ্রাসা</h1><p>আহাম্মদপুর, চরফ্যাশন, ভোলা</p></div>' +
+      '<h1>' + esc(st.name1 || '') + '<br>' + esc(st.name2 || '') + '</h1><p>' + esc(st.address || '') + '</p></div>' +
       '<div class="cap">শিক্ষার্থীর তথ্য, ছবি আর আইডি কার্ড এক জায়গায়।</div></div>' +
       '<div class="login"><form id="lf"><h2>লগইন</h2><p>শিক্ষার্থী ব্যবস্থাপনায় প্রবেশ করতে ইউজারনেম আর পাসওয়ার্ড দিন।</p>' +
       '<label for="un">ইউজারনেম</label><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="' + esc(localStorage.getItem('cmam_last_user') || '') + '" placeholder="admin">' +
@@ -420,7 +421,7 @@
       '<div class="pos-bar"><span>✥ কার্ডে ছবি ড্র্যাগ করে সরান</span><label>জুম <input type="range" id="pzoom" min="0.8" max="1.8" step="0.01"></label><button class="btn sm" id="preset" type="button">রিসেট</button></div>' +
       '<div class="photo-box">' +
       '<img id="pimg" src="' + (photoUrl(s) || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') + '"><div><input type="file" id="pfile" accept="image/*" style="display:none">' +
-      '<button class="btn" id="pbtn">📷 ছবি ' + (s.photo ? 'বদলান' : 'দিন') + '</button>' + (s.photo ? ' <a class="btn" style="text-decoration:none;margin-top:6px" href="' + hiresUrl(s) + '&dl=1">⬇ ডাউনলোড</a>' : '') + '<div style="font-size:12px;color:var(--mut);margin-top:4px">নীল ব্যাকগ্রাউন্ড, পাসপোর্ট সাইজ</div></div></div></div>';
+      '<button class="btn" id="pbtn">📷 ছবি ' + (s.photo ? 'বদলান' : 'দিন') + '</button>' + (s.photo ? ' <a class="btn" style="text-decoration:none;margin-top:6px" href="' + hiresUrl(s) + '&dl=1">⬇ ডাউনলোড</a> <button class="btn" id="pfix" type="button" style="margin-top:6px">✂ ছবি ঠিক করুন</button>' : '') + '<div style="font-size:12px;color:var(--mut);margin-top:4px">নীল ব্যাকগ্রাউন্ড, পাসপোর্ট সাইজ</div></div></div></div>';
     var bg = modal('<h2>' + (isNew ? 'নতুন শিক্ষার্থী' : 'তথ্য এডিট — ' + esc(s.name_bn)) + '</h2><div class="edit-grid">' + f + right + '</div>' +
       '<div class="foot">' + (isNew ? '' : '<button class="btn red" data-x="del" style="margin-right:auto">🗑 ডিলিট</button>') +
       '<button class="btn" data-x="close">বাতিল</button><button class="btn pri" data-x="save">✔ সেভ করুন</button></div>', true);
@@ -475,6 +476,8 @@
     zIn.oninput = function () { var p = getPos(); setPos(p[0], p[1], +zIn.value); preview(); };
     bg.querySelector('#preset').onclick = function () { setPos(0, 0, 1); preview(); };
     var pf = bg.querySelector('#pfile');
+    var pfx = bg.querySelector('#pfix');
+    if (pfx) pfx.onclick = function () { openPhotoFix(s, function (st) { bg.remove(); var i = S.students.findIndex(function (x) { return x.id == st.id; }); if (i >= 0) S.students[i] = st; renderStudents(); openEdit(st); }); };
     bg.querySelector('#pbtn').onclick = function () { pf.click(); };
     pf.onchange = function () {
       if (!pf.files[0]) return;
@@ -1114,6 +1117,19 @@
       }).catch(function () { b.disabled = false; });
     };
   }
+  function sysClone(el) {
+    el.innerHTML = '<div class="panel"><h3>অন্য প্রতিষ্ঠানের জন্য আলাদা সফটওয়্যার</h3><p class="help">আপনার প্রিন্টের ব্যবসার জন্য: অন্য কোনো স্কুল বা মাদ্রাসার কার্ড, রেজাল্ট বা ফি-এর কাজ করতে এখান থেকে একই সফটওয়্যারের একটা আলাদা কপি তৈরি করুন। নতুন কপির ডেটাবেস, ছবি, ইউজার, সেটিংস সবকিছু সম্পূর্ণ আলাদা থাকবে, এই মাদ্রাসার কোনো তথ্য সেখানে যাবে না।</p>' +
+      '<div class="form"><label>প্রতিষ্ঠানের নাম (বাংলায়)<input id="cnm" placeholder="যেমন আহাম্মদপুর উচ্চ বিদ্যালয়"></label><label>ফোল্ডারের নাম (ইংরেজি, ছোট অক্ষর)<input id="csl" placeholder="যেমন ahmadpur_school" autocapitalize="off"></label></div>' +
+      '<div class="foot"><button class="btn pri" id="cgo">＋ নতুন কপি তৈরি করুন</button></div><div id="cres"></div></div>';
+    el.querySelector('#cgo').onclick = function () {
+      var b = this; b.disabled = true;
+      api('clone_site', { slug: el.querySelector('#csl').value.trim(), title: el.querySelector('#cnm').value.trim() }).then(function (j) {
+        var url = new URL(j.url, location.href).href;
+        el.querySelector('#cres').innerHTML = '<div class="sms-prev"><b>তৈরি হয়েছে ✔</b><br>ঠিকানা: <a href="' + esc(url) + '" target="_blank">' + esc(url) + '</a><br>লগইন: ইউজারনেম <b>admin</b>, পাসওয়ার্ড <b>admin123</b> (প্রথমেই বদলে নিন)। এরপর সেটিংস থেকে নাম, ঠিকানা, লোগো, স্বাক্ষর দিন আর এক্সেল থেকে শিক্ষার্থী ইমপোর্ট করুন।</div>';
+        b.disabled = false;
+      }).catch(function () { b.disabled = false; });
+    };
+  }
   function sysSms(el) {
     el.innerHTML = '<div class="panel"><h3>SMS গেটওয়ে</h3><p class="help">বাংলাদেশের যেকোনো SMS কোম্পানির (যেমন BulkSMSBD, SSL Wireless, Alpha SMS) API লিংক এখানে দিন। লিংকে নম্বরের জায়গায় <b>{number}</b> আর মেসেজের জায়গায় <b>{message}</b> লিখুন। কোম্পানি থেকে API key আর Sender ID পাবেন।<br>উদাহরণ: <code>https://bulksmsbd.net/api/smsapi?api_key=আপনার_KEY&amp;type=text&amp;number={number}&amp;senderid=আপনার_ID&amp;message={message}</code></p>' +
       '<div class="form"><label class="full">API লিংক<input id="surl" value="' + esc(S.settings.sms_url || '') + '" placeholder="https://...{number}...{message}"></label>' +
@@ -1486,7 +1502,7 @@
     S.attDay = S.attDay || todayStr();
     S.attClass = S.attClass == null ? '' : S.attClass;
     document.getElementById('pacts').innerHTML = '<input type="date" id="attd" class="date-in" value="' + S.attDay + '" max="' + todayStr() + '"><button class="btn" id="attrep">' + ic('sheet') + 'মাসিক রিপোর্ট</button>';
-    m.innerHTML = '<div class="att-top"><div class="panel att-scan"><label for="attq">কার্ডের বারকোড স্ক্যান করুন</label><div class="att-in">' + ic('barcode') + '<input id="attq" autocomplete="off" placeholder="স্ক্যানার দিয়ে স্ক্যান করুন বা আইডি লিখে Enter চাপুন"></div><div id="attlast" class="att-last"><p class="help">স্ক্যান করলেই এখানে শিক্ষার্থীর ছবি ও নাম দেখাবে, আর উপস্থিতি জমা হবে।</p></div></div>' +
+    m.innerHTML = '<div class="att-top"><div class="panel att-scan"><label for="attq">কার্ডের বারকোড স্ক্যান করুন</label><div class="att-in">' + ic('barcode') + '<input id="attq" autocomplete="off" placeholder="স্ক্যানার দিয়ে স্ক্যান করুন বা আইডি লিখে Enter চাপুন"></div><div class="cam-row"><button class="btn sm" id="attcam" type="button">📷 মোবাইল/ক্যামেরা দিয়ে স্ক্যান</button></div><div id="camwrap" class="camwrap" hidden><video id="camv" playsinline muted></video><i class="camline"></i></div><div id="attlast" class="att-last"><p class="help">স্ক্যান করলেই এখানে শিক্ষার্থীর ছবি ও নাম দেখাবে, আর উপস্থিতি জমা হবে।</p></div></div>' +
       '<div class="panel att-sum" id="attsum"></div></div><div class="panel"><div class="stats" id="attcls"></div><div id="atttbl"><p class="help">লোড হচ্ছে…</p></div></div>';
     var present = {};
     function load() {
@@ -1540,7 +1556,9 @@
     q.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       var code = q.value.trim(); q.value = '';
-      if (!code) return;
+      if (code) doScan(code);
+    });
+    function doScan(code) {
       api('att_mark', { day: S.attDay, code: code, present: true, method: 'scan' }).then(function (j) {
         var s = j.student; present[s.id] = present[s.id] || { at_time: j.time, method: 'scan' };
         beep(!j.already);
@@ -1548,7 +1566,31 @@
           '<div><b>' + esc(s.name_bn) + '</b><span>' + esc(s.student_id) + ' · ' + esc(s['class'] || '') + (s.roll ? ' · রোল ' + esc(s.roll) : '') + '</span><em>' + (j.already ? 'আগেই উপস্থিত (' + toBn(String(j.time).slice(0, 5)) + ')' : '✔ উপস্থিত, ' + toBn(String(j.time).slice(0, 5))) + '</em></div></div>';
         draw();
       }).catch(function () { beep(false); document.getElementById('attlast').innerHTML = '<div class="att-card bad"><div><b>পাওয়া যায়নি</b><span>' + esc(code) + '</span><em>আবার স্ক্যান করুন</em></div></div>'; });
-    });
+    }
+    // phone / webcam scanning (Chrome on Android; needs HTTPS or localhost)
+    var stream = null, camTimer = null, lastCode = '', lastAt = 0;
+    function stopCam() { if (camTimer) clearInterval(camTimer); camTimer = null; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; var w = document.getElementById('camwrap'); if (w) w.hidden = true; var b = document.getElementById('attcam'); if (b) b.lastChild.nodeValue = ' মোবাইল/ক্যামেরা দিয়ে স্ক্যান'; }
+    document.getElementById('attcam').onclick = function () {
+      if (stream) return stopCam();
+      if (!window.isSecureContext) return toast('ক্যামেরা চালাতে HTTPS লাগে। এই পিসিতে (localhost) বা হোস্টিংয়ে নেওয়ার পর ফোনে কাজ করবে।', 6000);
+      if (!('BarcodeDetector' in window)) return toast('এই ব্রাউজারে ক্যামেরা স্ক্যান নেই। ফোনে Chrome দিয়ে খুলুন, অথবা USB স্ক্যানার ব্যবহার করুন।', 6000);
+      var det = new BarcodeDetector({ formats: ['code_128', 'qr_code'] });
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (st) {
+        stream = st; var v = document.getElementById('camv'); v.srcObject = st; v.play();
+        document.getElementById('camwrap').hidden = false; document.getElementById('attcam').lastChild.nodeValue = ' ক্যামেরা বন্ধ করুন';
+        camTimer = setInterval(function () {
+          if (v.readyState < 2) return;
+          det.detect(v).then(function (r) {
+            if (!r.length) return;
+            var c = String(r[0].rawValue || '').trim(), now = Date.now();
+            if (!/^[0-9A-Za-z]{3,12}$/.test(c) || (c === lastCode && now - lastAt < 4000)) return;
+            lastCode = c; lastAt = now; doScan(c);
+          }).catch(function () { });
+        }, 300);
+      }).catch(function () { toast('ক্যামেরা চালু করা যায়নি (অনুমতি দিন)'); });
+    };
+    var obs = new MutationObserver(function () { if (!document.getElementById('attcam')) { stopCam(); obs.disconnect(); } });
+    obs.observe(document.getElementById('app'), { childList: true, subtree: true });
     // keep the scanner input focused (USB scanners type like a keyboard)
     m.addEventListener('click', function (e) { if (!e.target.closest('input,select,textarea,button')) q.focus(); });
     document.getElementById('attd').onchange = function (e) { S.attDay = e.target.value || todayStr(); load(); };
@@ -1586,6 +1628,50 @@
   var ATT_REP_CSS = '.rep-h{text-align:center;margin-bottom:3mm}.rep-h b{display:block;font-size:15pt}.rep-h span{font-size:10pt}' +
     '.att-rep{border-collapse:collapse;width:100%;font-size:9pt}.att-rep th,.att-rep td{border:.25mm solid #888;padding:1mm .6mm;text-align:center}.att-rep .nm{text-align:left;white-space:nowrap;padding:1mm 2mm}' +
     '.att-rep .A{color:#b3261e}.att-rep .P{color:#1f7a4d;font-weight:700}.att-rep .off{background:#f1f1f1}.att-rep th.off{color:#aaa}';
+
+
+  /* ---------- photo fix: crop, rotate, brightness, contrast ---------- */
+  function openPhotoFix(s, done) {
+    var bg = modal('<h2>✂ ছবি ঠিক করুন: ' + esc(s.name_bn) + '</h2><div class="pfx"><div class="pfx-c"><canvas id="pfc" width="350" height="450"></canvas><p class="help">ছবি টেনে সরান, মাউস হুইল বা স্লাইডারে ছোট-বড় করুন। ফ্রেমের ভেতরের অংশটাই থাকবে (৩৫×৪৫ মাপ)।</p></div>' +
+      '<div class="pfx-o"><label>জুম<input type="range" id="pz" min="1" max="3" step="0.01" value="1"></label><label>উজ্জ্বলতা<input type="range" id="pbr" min="-60" max="60" value="0"></label><label>কনট্রাস্ট<input type="range" id="pct" min="-50" max="50" value="0"></label><label>রঙ (স্যাচুরেশন)<input type="range" id="psa" min="-50" max="50" value="0"></label>' +
+      '<div class="opt-row"><button class="btn sm" id="prl" type="button">⟲ ঘোরান</button><button class="btn sm" id="prs" type="button">রিসেট</button></div><p class="help">সেভ করলে নতুন ছবিটা কার্ড, পাসপোর্ট প্রিন্ট আর ডাউনলোডে ব্যবহার হবে।</p></div></div>' +
+      '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">✔ সেভ করুন</button></div>', true);
+    bg.querySelector('.modal').style.width = 'min(760px,100%)';
+    var cv = bg.querySelector('#pfc'), cx = cv.getContext('2d'), img = new Image(), st = { z: 1, x: 0, y: 0, r: 0, br: 0, ct: 0, sa: 0 };
+    var AR = 45 / 35;
+    function dims() { var rw = st.r % 2 ? img.naturalHeight : img.naturalWidth, rh = st.r % 2 ? img.naturalWidth : img.naturalHeight; var base = Math.max(cv.width / rw, cv.height / rh); return { rw: rw, rh: rh, k: base * st.z }; }
+    function clamp() { var d = dims(), mx = Math.max(0, (d.rw * d.k - cv.width) / 2), my = Math.max(0, (d.rh * d.k - cv.height) / 2); st.x = Math.max(-mx, Math.min(mx, st.x)); st.y = Math.max(-my, Math.min(my, st.y)); }
+    function paint(ctx, W, H, scale) {
+      var d = dims(), k = d.k * scale;
+      ctx.save(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      ctx.filter = 'brightness(' + (100 + st.br) + '%) contrast(' + (100 + st.ct) + '%) saturate(' + (100 + st.sa) + '%)';
+      ctx.translate(W / 2 + st.x * scale, H / 2 + st.y * scale); ctx.rotate(st.r * Math.PI / 2);
+      ctx.drawImage(img, -img.naturalWidth * k / 2, -img.naturalHeight * k / 2, img.naturalWidth * k, img.naturalHeight * k);
+      ctx.restore();
+    }
+    function draw() { clamp(); paint(cx, cv.width, cv.height, 1); }
+    img.onload = draw; img.src = hiresUrl(s);
+    var drag = null;
+    cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, sx: st.x, sy: st.y, u: cv.width / cv.getBoundingClientRect().width }; });
+    cv.addEventListener('pointermove', function (e) { if (!drag) return; st.x = drag.sx + (e.clientX - drag.x) * drag.u; st.y = drag.sy + (e.clientY - drag.y) * drag.u; draw(); });
+    cv.addEventListener('pointerup', function () { drag = null; });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); st.z = Math.max(1, Math.min(3, st.z * (e.deltaY < 0 ? 1.05 : 1 / 1.05))); bg.querySelector('#pz').value = st.z; draw(); }, { passive: false });
+    [['#pz', 'z'], ['#pbr', 'br'], ['#pct', 'ct'], ['#psa', 'sa']].forEach(function (p) { bg.querySelector(p[0]).oninput = function (e) { st[p[1]] = +e.target.value; draw(); }; });
+    bg.querySelector('#prl').onclick = function () { st.r = (st.r + 3) % 4; st.x = st.y = 0; draw(); };
+    bg.querySelector('#prs').onclick = function () { st = { z: 1, x: 0, y: 0, r: 0, br: 0, ct: 0, sa: 0 }; ['#pz', '#pbr', '#pct', '#psa'].forEach(function (q) { bg.querySelector(q).value = q === '#pz' ? 1 : 0; }); draw(); };
+    bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
+    bg.querySelector('[data-x=yes]').onclick = function () {
+      var d = dims(), srcW = cv.width / d.k; // source pixels inside the frame width
+      var W = Math.round(Math.max(413, Math.min(900, srcW))), H = Math.round(W * AR);
+      var out = document.createElement('canvas'); out.width = W; out.height = H;
+      paint(out.getContext('2d'), W, H, W / cv.width);
+      var b = this; b.disabled = true;
+      out.toBlob(function (blob) {
+        var fd = new FormData(); fd.append('id', s.id); fd.append('file', blob, 'fixed.jpg');
+        api('photo', fd).then(function (j) { bg.remove(); toast('ছবি সেভ হয়েছে ✔'); done(j.student); }).catch(function () { b.disabled = false; });
+      }, 'image/jpeg', 0.95);
+    };
+  }
 
   /* ---------- verify mode: walk through every "যাচাই দরকার" student ---------- */
   function openVerify() {
@@ -1640,14 +1726,14 @@
   /* ---------- system: backup, users, log, trash ---------- */
   function fmtSize(b) { return b > 1048576 ? toBn((b / 1048576).toFixed(1)) + ' MB' : toBn(Math.max(1, Math.round(b / 1024))) + ' KB'; }
   function fmtAt(t) { return toBn(String(t || '').slice(0, 16).replace('T', ' ')); }
-  var ACT_BN = { login: 'লগইন', logout: 'লগআউট', add: 'যোগ', edit: 'এডিট', delete: 'ডিলিট', restore: 'ফেরত', photo: 'ছবি', import: 'ইমপোর্ট', settings: 'সেটিংস', cert: 'প্রত্যয়ন', backup: 'ব্যাকআপ', user: 'ইউজার', password: 'পাসওয়ার্ড', purge: 'স্থায়ী মুছা', promote: 'প্রমোশন', sms: 'SMS', fee: 'ফি', marks: 'নম্বর', teacher: 'শিক্ষক' };
+  var ACT_BN = { login: 'লগইন', logout: 'লগআউট', add: 'যোগ', edit: 'এডিট', delete: 'ডিলিট', restore: 'ফেরত', photo: 'ছবি', import: 'ইমপোর্ট', settings: 'সেটিংস', cert: 'প্রত্যয়ন', backup: 'ব্যাকআপ', user: 'ইউজার', password: 'পাসওয়ার্ড', purge: 'স্থায়ী মুছা', login_fail: 'ভুল লগইন', promote: 'প্রমোশন', clone: 'নতুন কপি', sms: 'SMS', fee: 'ফি', marks: 'নম্বর', teacher: 'শিক্ষক' };
   function renderSystem() {
     var m = document.getElementById('main');
     S.sysTab = S.sysTab || 'backup';
-    var tabs = [['backup', '🛡 ব্যাকআপ'], ['users', '👤 ইউজার'], ['promote', '🎓 বছর শেষে প্রমোশন'], ['sms', 'SMS'], ['log', '🕘 কাজের লগ'], ['trash', '🗑 ট্র্যাশ' + (S.trashCount ? ' (' + toBn(S.trashCount) + ')' : '')]];
+    var tabs = [['backup', '🛡 ব্যাকআপ'], ['users', '👤 ইউজার'], ['promote', '🎓 বছর শেষে প্রমোশন'], ['sms', 'SMS'], ['clone', 'অন্য প্রতিষ্ঠান'], ['log', '🕘 কাজের লগ'], ['trash', '🗑 ট্র্যাশ' + (S.trashCount ? ' (' + toBn(S.trashCount) + ')' : '')]];
     m.innerHTML = '<div class="stats sys-tabs">' + tabs.map(function (t) { return '<button class="stat' + (S.sysTab === t[0] ? ' on' : '') + '" data-st="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sysb"></div>';
     m.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { S.sysTab = b.dataset.st; renderSystem(); }; });
-    ({ backup: sysBackup, users: sysUsers, promote: sysPromote, sms: sysSms, log: sysLog, trash: sysTrash })[S.sysTab](document.getElementById('sysb'));
+    ({ backup: sysBackup, users: sysUsers, promote: sysPromote, sms: sysSms, clone: sysClone, log: sysLog, trash: sysTrash })[S.sysTab](document.getElementById('sysb'));
   }
   function sysBackup(el) {
     el.innerHTML = '<div class="panel"><p class="help">লোড হচ্ছে…</p></div>';
@@ -1839,7 +1925,8 @@
       '<p class="help">কোনো শ্রেণির ক্রমিক 001 থেকে নতুন করে সাজাতে: <select id="rnc">' + classList().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select> <button class="btn sm" id="rn">ক্রমিক সাজান</button></p></div>' +
       '<div class="panel"><h3>PVC প্রিন্ট ক্যালিব্রেশন</h3><p class="help">PVC প্রিন্টে ডিজাইন ডানে/বামে বা উপরে/নিচে সরে গেলে এখানে মিলিমিটারে ঠিক করুন (যেমন 0.5 বা -1)।</p>' +
       '<div class="form" style="grid-template-columns:1fr 1fr 1fr"><label>ডানে সরান (মিমি)<input type="number" step="0.1" name="pvc_offset_x" value="' + esc(st.pvc_offset_x) + '"></label><label>নিচে সরান (মিমি)<input type="number" step="0.1" name="pvc_offset_y" value="' + esc(st.pvc_offset_y) + '"></label><label>স্কেল (%)<input type="number" step="0.5" name="pvc_scale" value="' + esc(st.pvc_scale) + '"></label></div>' +
-      '<div class="foot"><button class="btn pri" id="spvc">✔ সেভ করুন</button></div></div>' +
+      '<p class="help">কীভাবে: আগে “টেস্ট কার্ড প্রিন্ট” দিন। কার্ডে কালো ফ্রেমটা কার্ডের কিনারা থেকে কতটুকু সরে আছে, পাশের মিলিমিটার দাগ দেখে মাপুন। ফ্রেম বাঁয়ে সরে থাকলে “ডানে সরান”-এ সেই মাপ দিন (উপরে সরে থাকলে “নিচে সরান”)। সেভ করে আবার টেস্ট দিন।</p>' +
+      '<div class="foot"><button class="btn" id="spvt">🖨 টেস্ট কার্ড প্রিন্ট</button><button class="btn pri" id="spvc">✔ সেভ করুন</button></div></div>' +
       '<div class="panel"><h3>অটো ব্যাকআপের দ্বিতীয় কপি</h3><p class="help">প্রতিদিনের ব্যাকআপের একটা কপি অন্য জায়গায়ও রাখুন: অন্য ড্রাইভ, পেনড্রাইভ বা Google Drive ফোল্ডার। যেমন <b>D:\\CMAM_Backup</b>। খালি রাখলে শুধু সফটওয়্যারের ভেতরে থাকবে।</p><div class="form"><label class="full">ফোল্ডারের পথ<input name="backup_dir2" value="' + esc(st.backup_dir2 || '') + '" placeholder="D:\\CMAM_Backup"></label></div><div class="foot"><button class="btn pri" id="sbk2">✔ সেভ করুন</button></div></div>' +
       '</div><div><div style="position:sticky;top:80px"><div class="preview-card" style="width:324px;height:514px;margin-bottom:16px" id="sp1"></div><div class="preview-card" style="width:324px;height:514px" id="sp2"></div></div></div></div>';
     function pv() {
@@ -1870,6 +1957,17 @@
     };
     m.querySelectorAll('.fsel').forEach(function (el) { el.onchange = function () { S.settings[el.name] = el.value; applyFonts(); document.fonts.ready.then(pv); }; });
     document.getElementById('sfont').onclick = function () { save({ font_body: S.settings.font_body, font_title: S.settings.font_title }); };
+    document.getElementById('spvt').onclick = function () {
+      var ox = +m.querySelector('[name=pvc_offset_x]').value || 0, oy = +m.querySelector('[name=pvc_offset_y]').value || 0, sc = (+m.querySelector('[name=pvc_scale]').value || 100) / 100;
+      var t = '';
+      for (var i = 0; i <= 54; i++) t += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="' + (i % 5 ? 1.5 : 3) + '" stroke="#000" stroke-width=".12"/><line x1="' + i + '" y1="85.6" x2="' + i + '" y2="' + (85.6 - (i % 5 ? 1.5 : 3)) + '" stroke="#000" stroke-width=".12"/>';
+      for (var j = 0; j <= 85; j++) t += '<line x1="0" y1="' + j + '" x2="' + (j % 5 ? 1.5 : 3) + '" y2="' + j + '" stroke="#000" stroke-width=".12"/><line x1="54" y1="' + j + '" x2="' + (54 - (j % 5 ? 1.5 : 3)) + '" y2="' + j + '" stroke="#000" stroke-width=".12"/>';
+      var svg = '<svg viewBox="0 0 54 85.6" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="48" height="79.6" fill="none" stroke="#000" stroke-width=".3"/>' + t +
+        '<line x1="27" y1="38.8" x2="27" y2="46.8" stroke="#c00" stroke-width=".2"/><line x1="23" y1="42.8" x2="31" y2="42.8" stroke="#c00" stroke-width=".2"/>' +
+        '<text x="27" y="22" font-size="3.4" text-anchor="middle" font-family="sans-serif">PVC TEST</text><text x="27" y="27" font-size="2.4" text-anchor="middle" font-family="sans-serif">frame = 3 mm from edge</text>' +
+        '<text x="27" y="60" font-size="2.4" text-anchor="middle" font-family="sans-serif">X ' + ox + ' mm · Y ' + oy + ' mm · ' + Math.round(sc * 100) + '%</text></svg>';
+      runPrint('@page{size:54mm 85.6mm;margin:0} .pg{width:54mm;height:85.6mm;overflow:hidden} .pg svg{width:54mm;height:85.6mm;transform:translate(' + ox + 'mm,' + oy + 'mm) scale(' + sc + ');transform-origin:center}', '<div class="pg">' + svg + '</div>', []);
+    };
     document.getElementById('spvc').onclick = function () {
       var o = {}; ['pvc_offset_x', 'pvc_offset_y', 'pvc_scale'].forEach(function (k) { o[k] = +m.querySelector('[name=' + k + ']').value || (k === 'pvc_scale' ? 100 : 0); });
       save(o);
@@ -1892,6 +1990,7 @@
   /* ---------- start ---------- */
   fetch('api.php?a=me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (m) {
     if (m.error) { $app.innerHTML = '<div class="login"><h3>ডেটাবেসে সংযোগ হয়নি</h3><p>XAMPP Control Panel থেকে <b>Apache</b> ও <b>MySQL</b> দুটোই চালু করুন, তারপর পেজ রিফ্রেশ দিন।</p><small style="color:#888">' + esc(m.error) + '</small></div>'; return; }
+    if (m.brand) { S.settings = Object.assign(S.settings || {}, m.brand); document.title = 'শিক্ষার্থী ব্যবস্থাপনা — ' + m.brand.name1 + ' ' + m.brand.name2; }
     if (m.ok) load(); else showLogin();
   }).catch(function () {
     $app.innerHTML = '<div class="login"><h3>সার্ভার চালু নেই</h3><p>XAMPP Control Panel থেকে Apache চালু করে <b>http://localhost/cmam</b> খুলুন। ফাইলটি সরাসরি ডাবল-ক্লিক করে খুললে কাজ করবে না।</p></div>';

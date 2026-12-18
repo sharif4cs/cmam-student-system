@@ -1,6 +1,11 @@
 <?php
 require __DIR__ . '/lib/sms.php';
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
+session_name('CMAMSESS');
 session_start();
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 
 function out($data, $code = 200) {
@@ -23,16 +28,23 @@ if (php_sapi_name() === 'cli-server' && getenv('CMAM_DEV') && empty($_SESSION['u
 }
 // actions an operator (non-admin) may not use
 const ADMIN_ONLY = ['delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
-    'logs', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
+    'logs', 'clone_site', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
-    ensure_system_schema(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema();
+    ensure_system_schema(); init_new_site(); ensure_attendance_schema(); ensure_alumni_schema(); ensure_results_schema(); ensure_fee_schema(); ensure_teacher_schema(); ensure_sms_schema();
+    // requests that change data must come from this app (a custom header cannot be sent by another site)
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_SERVER['HTTP_X_CMAM'])) out(['error' => 'অনুমতি নেই'], 403);
     if ($a === 'login') {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        $st = db()->prepare("SELECT COUNT(*) FROM logs WHERE action='login_fail' AND target=? AND at > ?");
+        $st->execute([$ip, date('Y-m-d H:i:s', time() - 600)]);
+        if ((int)$st->fetchColumn() >= 8) out(['error' => 'অনেকবার ভুল পাসওয়ার্ড দেওয়া হয়েছে। ১০ মিনিট পরে চেষ্টা করুন।'], 429);
         $u = user_login(body()['username'] ?? '', body()['password'] ?? '');
         if ($u) out(['ok' => true, 'user' => current_user()]);
+        log_action('login_fail', $ip, 'ভুল পাসওয়ার্ড: ' . mb_substr((string)(body()['username'] ?? ''), 0, 30));
         usleep(400000);
         out(['error' => 'ইউজারনেম বা পাসওয়ার্ড ভুল'], 401);
     }
-    if ($a === 'me') out(['ok' => !empty($_SESSION['uid']), 'user' => current_user(), 'default_password' => !empty($_SESSION['uid']) && is_admin() && any_default_password()]);
+    if ($a === 'me') { $c = card_settings(); out(['ok' => !empty($_SESSION['uid']), 'user' => current_user(), 'default_password' => !empty($_SESSION['uid']) && is_admin() && any_default_password(), 'brand' => ['name1' => $c['name1'], 'name2' => $c['name2'], 'address' => $c['address'], 'logo' => $c['logo']]]); }
     if (empty($_SESSION['uid'])) out(['error' => 'login'], 401);
     if (in_array($a, ADMIN_ONLY, true) && !is_admin()) out(['error' => 'এই কাজটি শুধু অ্যাডমিন করতে পারেন'], 403);
 
@@ -106,6 +118,9 @@ try {
             out(sms_send_many((array)(body()['items'] ?? [])));
         case 'sms_log':
             out(['items' => sms_log_list($_GET['limit'] ?? 300)]);
+
+        case 'clone_site':
+            out(clone_site(body()['slug'] ?? '', body()['title'] ?? ''));
 
         case 'users_list':
             out(['users' => users_list()]);

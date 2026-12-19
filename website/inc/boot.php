@@ -35,7 +35,7 @@ const PRINCIPAL_BANI = <<<'TXT'
 
 মহান আল্লাহ আমাদের এই মহৎ প্রচেষ্টা কবুল করুন এবং সকল শিক্ষার্থীকে সুশিক্ষিত, আদর্শবান ও দেশপ্রেমিক মানুষ হিসেবে গড়ে ওঠার তাওফিক দান করুন। আমিন।
 TXT;
-const WEB_SCHEMA_VER = '2026121902';
+const WEB_SCHEMA_VER = '2026121903';
 function web_now() { return date('Y-m-d H:i:s'); }
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function bn($s) { return strtr((string)$s, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯']); }
@@ -105,6 +105,10 @@ function web_ensure_schema($pdo) {
     $pdo->prepare("UPDATE web_pages SET body=?, updated_at=? WHERE slug='principal' AND body LIKE ?")->execute([PRINCIPAL_BANI, web_now(), '%এই লেখাটি ওয়েবসাইট অ্যাডমিন থেকে বদলানো যাবে%']);
     $d = $pdo->query("SELECT v FROM web_settings WHERE k='pr_des'")->fetchColumn();
     if ($d === false || $d === '') { $pdo->prepare("DELETE FROM web_settings WHERE k='pr_des'")->execute(); $pdo->prepare("INSERT INTO web_settings (k, v) VALUES ('pr_des', 'অধ্যক্ষ')")->execute(); }
+    // 2026121903: one-time fix asked by the person: head of the institution is অধ্যক্ষ, correct name
+    try {
+        $pdo->prepare("UPDATE teachers SET designation='অধ্যক্ষ', name_bn='আবুল খায়ের মোঃ মফিজুল ইসলাম' WHERE designation='সুপার' AND name_bn LIKE ?")->execute(['%মফিজুল ইসলাম%']);
+    } catch (Throwable $e) { }
     wset('schema_ver', WEB_SCHEMA_VER, $pdo);
 }
 function wget($k, $default = null) {

@@ -60,7 +60,7 @@
     m.innerHTML =
       '<section class="d-hero">' +
         '<div class="d-hero-l"><p class="d-date"><span>আসসালামু আলাইকুম</span>' + dateLine + '</p>' +
-          '<div class="d-total"><b>' + toBn(L.length) + '</b><span>জন শিক্ষার্থী</span></div>' +
+          '<div class="d-total"><b>' + toBn(L.length) + '</b><span>জন সক্রিয় শিক্ষার্থী</span></div><p class="d-inact" id="d-inact"></p>' +
           '<div class="d-split"><span><i class="dot b"></i>ছাত্র ' + toBn(nBoy) + '</span><span><i class="dot g"></i>ছাত্রী ' + toBn(nGirl) + '</span>' +
           '<span>শ্রেণি ' + toBn(classes.length) + '</span><span id="d-tch">শিক্ষক ও কর্মচারী …</span></div></div>' +
         '<div class="d-hero-r" id="d-att"><div class="d-att-empty">হাজিরার তথ্য আসছে…</div></div>' +
@@ -95,6 +95,7 @@
       };
     });
 
+    X.api('left_list').then(function (k) { var e = document.getElementById('d-inact'), n = (k.items || []).length; if (e && n) e.innerHTML = 'নিষ্ক্রিয় ' + toBn(n) + ' জন <button type="button" id="d-inact-go">দেখুন</button>'; var g = document.getElementById('d-inact-go'); if (g) g.onclick = function () { S.fStatus = 'left'; S.fClass = ''; S.q = ''; X.go('students'); }; }).catch(function () { });
     X.api('dash').then(function (d) { fill(X, d, L); }).catch(function () {
       ['d-att', 'd-sys'].forEach(function (id) { var e = document.getElementById(id); if (e) e.querySelector('.help, .d-att-empty').textContent = 'তথ্য আনা যায়নি'; });
     });

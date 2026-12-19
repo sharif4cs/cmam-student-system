@@ -108,3 +108,7 @@
 .d-hero{padding:22px 28px 22px 30px}
 .d-total b{font-size:58px}
 .d-hero-r{min-height:190px;padding-top:30px}
+
+/* 19i */
+.d-inact{margin:6px 0 0;color:#BFD6C8;font-size:14px}
+.d-inact button{all:unset;cursor:pointer;color:#E9C76B;text-decoration:underline;margin-left:6px}

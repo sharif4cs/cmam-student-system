@@ -36,7 +36,7 @@ function student_leave($ids, $reason) {
 function left_list() {
     ensure_alumni_schema();
     $rows = db()->query('SELECT id, at, session, class, student_id, name_bn, reason, data FROM alumni ORDER BY id DESC')->fetchAll();
-    foreach ($rows as &$r) { $d = json_decode($r['data'], true) ?: []; $r['father'] = $d['father'] ?? ''; $r['reg_no'] = $d['reg_no'] ?? ''; $r['mobile'] = $d['mobile'] ?? ''; unset($r['data']); }
+    foreach ($rows as &$r) { $d = json_decode($r['data'], true) ?: []; $r['father'] = $d['father'] ?? ''; $r['reg_no'] = $d['reg_no'] ?? ''; $r['mobile'] = $d['mobile'] ?? ''; $r['s'] = $d; unset($r['data']); }
     return $rows;
 }
 function student_return($aid) {

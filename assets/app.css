@@ -610,3 +610,8 @@ html{scrollbar-gutter:auto;overflow-y:scroll}
 .ck-btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .ck-btns .btn{padding:12px 20px;font-size:15.5px}
 @media (max-width:760px){.sd-legend{display:none}}
+
+/* 19i inactive */
+.act-tabs{margin-bottom:10px}
+.act-tabs .stat{font-size:15px;padding:8px 16px}
+.left-help{margin:4px 0 10px;color:var(--mut)}

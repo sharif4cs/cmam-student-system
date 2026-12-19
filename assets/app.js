@@ -255,7 +255,7 @@
   };
   var ADMIN_PAGES = ['settings', 'system'];
   /* F-PATCH-19h F4: grouped sidebar; fees and passport stay hidden until built */
-  var NAV_GROUPS = [['দৈনন্দিন', ['home', 'attend']], ['মানুষ', ['teachers', 'students']], ['পরীক্ষা', ['exam', 'result']], ['প্রিন্ট', ['print', 'cert']], ['ব্যবস্থাপনা', ['data', 'settings', 'system']]];
+  var NAV_GROUPS = [['দৈনন্দিন', ['home', 'attend']], ['শিক্ষক ও শিক্ষার্থী', ['teachers', 'students']], ['পরীক্ষা', ['exam', 'result']], ['প্রিন্ট', ['print', 'cert']], ['ব্যবস্থাপনা', ['data', 'settings', 'system']]];
   function navHtml() {
     return NAV_GROUPS.map(function (g) {
       var ks = g[1].filter(function (k) { return PAGES[k] && (isAdmin() || ADMIN_PAGES.indexOf(k) < 0); });
@@ -367,27 +367,31 @@
     var sections = Array.from(new Set(all.map(function (s) { return s.section || ''; }).filter(Boolean))).sort();
     var on = function (cond) { return cond ? ' on' : ''; };
     document.getElementById('pacts').innerHTML = (nCheck ? '<button class="btn" id="vstart">' + ic('verify') + 'এক এক করে যাচাই (' + toBn(nCheck) + ')</button>' : '') + '<button class="btn pri" id="add">' + ic('plus') + 'নতুন শিক্ষার্থী</button>';
+    var LEFT = S.fStatus === 'left'; /* INACT-19i */
+    if (S.leftN == null) loadLeftN(function () { var e = document.getElementById('leftn'); if (e) e.textContent = toBn(S.leftN); });
     m.innerHTML =
-      '<div class="stats"><span class="stat total"><b>' + toBn(all.length) + '</b> জন</span>' +
+      '<div class="stats act-tabs" role="tablist"><button class="stat' + on(!LEFT) + '" data-act2="a" role="tab">সক্রিয় <b>' + toBn(all.length) + '</b></button><button class="stat' + on(LEFT) + '" data-act2="i" role="tab">নিষ্ক্রিয় <b id="leftn">' + (S.leftN == null ? '…' : toBn(S.leftN)) + '</b></button></div>' +
+      (LEFT ? '' : '<div class="stats">' +
       '<button class="stat' + on(!S.fClass && !S.fStatus) + '" data-st="">সব</button>' +
       Object.keys(byClass).filter(function (c) { return c !== '—'; }).sort(function (a, b) { return classOrder(a) - classOrder(b); }).map(function (c) {
         return '<button class="stat' + on(S.fClass === c) + '" data-cl="' + esc(c) + '">' + esc(c) + ' <b>' + toBn(byClass[c]) + '</b></button>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>') +
       '<div id="todo"></div>' +
       '<div class="bar"><div class="search">' + ic('search') + '<input type="search" id="q" placeholder="নাম, রোল, আইডি, রেজি বা মোবাইল  ( / চাপুন )" aria-label="শিক্ষার্থী খুঁজুন" value="' + esc(S.q) + '"><span class="scan">' + ic('barcode') + 'স্ক্যান করুন</span></div>' +
-      '<select id="fc" aria-label="শ্রেণি"><option value="">সব শ্রেণি</option>' + classes.filter(function (c) { return byClass[c]; }).map(function (c) { return '<option' + (S.fClass === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-      '<select id="ft" aria-label="অবস্থা"><option value="">সব শিক্ষার্থী</option><option value="g:ছাত্র">শুধু ছাত্র</option><option value="g:ছাত্রী">শুধু ছাত্রী</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="nomobile">মোবাইল নেই</option><option value="noreg">রেজি নং নেই</option><option value="dup">সম্ভাব্য ডুপ্লিকেট</option><option value="noclass">শ্রেণি নেই</option><option value="left">বাদ পড়া / উত্তীর্ণ</option></select></div>' +
+      '<select id="fc" aria-label="শ্রেণি"><option value="">সব শ্রেণি</option>' + classes.filter(function (c) { return byClass[c] || LEFT; }).map(function (c) { return '<option' + (S.fClass === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      (LEFT ? '</div>' : '<select id="ft" aria-label="অবস্থা"><option value="">সব শিক্ষার্থী</option><option value="g:ছাত্র">শুধু ছাত্র</option><option value="g:ছাত্রী">শুধু ছাত্রী</option><option value="check">যাচাই দরকার</option><option value="nophoto">ছবি নেই</option><option value="nomobile">মোবাইল নেই</option><option value="noreg">রেজি নং নেই</option><option value="dup">সম্ভাব্য ডুপ্লিকেট</option><option value="noclass">শ্রেণি নেই</option></select></div>') +
       '<div class="selbar" id="selbar"><span class="cnt" id="selcnt"></span>' +
       (isAdmin() ? '<button class="btn" id="pbulk">' + ic('edit') + 'শ্রেণি / শাখা বদল</button>' : '') +
-      '<button class="btn" id="pleave">' + ic('out') + 'বাদ দিন / TC</button><button class="btn ghost" id="pclear">বাছাই বাতিল</button></div>' +
+      '<button class="btn" id="pleave">' + ic('out') + 'নিষ্ক্রিয় করুন</button><button class="btn ghost" id="pclear">বাছাই বাতিল</button></div>' +
       '<div id="tbl"></div>';
-    document.getElementById('ft').value = S.fStatus;
+    var ftEl = document.getElementById('ft'); if (ftEl) ftEl.value = S.fStatus;
+    m.querySelectorAll('[data-act2]').forEach(function (b) { b.onclick = function () { var to = b.dataset.act2 === 'i' ? 'left' : ''; if ((S.fStatus === 'left') === (to === 'left')) return; S.fStatus = to; S.fClass = ''; S.sel.clear(); renderStudents(); }; });
     var q = document.getElementById('q');
     q.oninput = function () { S.q = q.value; drawTable(); scanCheck(q, false); };
     q.addEventListener('keydown', function (e) { if (e.key === 'Enter') scanCheck(q, true); });
     S.fSection = '';
     document.getElementById('fc').onchange = function (e) { S.fClass = e.target.value; S.sel.clear(); renderStudents(); };
-    document.getElementById('ft').onchange = function (e) { var was = S.fStatus === 'left'; S.fStatus = e.target.value; if (S.fStatus === 'dup') loadDupIds(true); if (was || S.fStatus === 'left') { S.sel.clear(); return renderStudents(); } drawTable(); };
+    if (ftEl) ftEl.onchange = function (e) { var was = S.fStatus === 'left'; S.fStatus = e.target.value; if (S.fStatus === 'dup') loadDupIds(true); if (was || S.fStatus === 'left') { S.sel.clear(); return renderStudents(); } drawTable(); };
 
     m.querySelectorAll('[data-st]').forEach(function (el) { el.onclick = function () { S.fStatus = el.dataset.st; S.fClass = ''; renderStudents(); }; });
     m.querySelectorAll('[data-cl]').forEach(function (el) { el.onclick = function () { S.fClass = el.dataset.cl; S.fStatus = ''; renderStudents(); }; });
@@ -510,35 +514,37 @@
     tbl.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
     api('left_list').then(function (j) {
       var q = S.q.trim().toLowerCase();
-      var L = (j.items || []).filter(function (a) { return !q || [a.name_bn, a.student_id, a.reg_no, a.father].join(' ').toLowerCase().indexOf(q) >= 0; });
-      if (!L.length) { tbl.innerHTML = '<div class="empty">' + (q ? 'কেউ মেলেনি' : 'বাদ পড়া বা উত্তীর্ণ কোনো শিক্ষার্থী নেই') + '</div>'; return; }
-      tbl.innerHTML = '<table class="list"><thead><tr><th>আইডি</th><th>নাম</th><th class="mh">পিতার নাম</th><th>শেষ শ্রেণি</th><th class="mh">কারণ</th><th class="mh">তারিখ</th><th></th></tr></thead><tbody>' +
+      S.leftItems = j.items || []; S.leftN = S.leftItems.length; var ln = document.getElementById('leftn'); if (ln) ln.textContent = toBn(S.leftN);
+      var L = S.leftItems.filter(function (a) { return (!S.fClass || a['class'] === S.fClass) && (!q || [a.name_bn, a.student_id, a.reg_no, a.father].join(' ').toLowerCase().indexOf(q) >= 0); });
+      if (!L.length) { tbl.innerHTML = '<div class="empty">' + (q || S.fClass ? 'কেউ মেলেনি' : 'কোনো নিষ্ক্রিয় শিক্ষার্থী নেই') + '</div>'; return; }
+      tbl.innerHTML = '<p class="help left-help">নিষ্ক্রিয়দের এডমিট, হাজিরা, রেজাল্ট বা আইডি কার্ড হয় না, মোট সংখ্যাতেও ধরা হয় না। প্রত্যয়ন বা TC দেওয়া যাবে “প্রত্যয়ন” পাতা থেকে।</p><table class="list"><thead><tr><th>আইডি</th><th>নাম</th><th class="mh">পিতার নাম</th><th>শ্রেণি</th><th class="mh">কারণ</th><th class="mh">তারিখ</th><th></th></tr></thead><tbody>' +
         L.map(function (a) {
           return '<tr><td class="id">' + esc(a.student_id || '—') + '</td><td class="nm"><b>' + esc(a.name_bn || '') + '</b></td><td class="mh">' + esc(a.father || '') + '</td><td>' + esc(a['class'] || '') + '</td><td class="mh">' + esc(a.reason || 'উত্তীর্ণ') + '</td><td class="mh">' + fmtAt(a.at) + '</td>' +
-            '<td class="acts"><button class="btn sm" data-ret="' + a.id + '">' + ic('restore') + 'তালিকায় ফেরত</button></td></tr>';
+            '<td class="acts"><button class="btn sm" data-ret="' + a.id + '">' + ic('restore') + 'সক্রিয় করুন</button></td></tr>';
         }).join('') + '</tbody></table>';
       tbl.querySelectorAll('[data-ret]').forEach(function (b) {
         b.onclick = function () {
           b.disabled = true;
-          api('student_return', { id: +b.dataset.ret }).then(function (r) { S.students = r.students; toast('তালিকায় ফেরত আনা হয়েছে ✔'); renderStudents(); }, function () { b.disabled = false; });
+          api('student_return', { id: +b.dataset.ret }).then(function (r) { S.students = r.students; S.leftN = null; toast('আবার সক্রিয় করা হয়েছে ✔'); renderStudents(); }, function () { b.disabled = false; });
         };
       });
     });
   }
+  function loadLeftN(cb) { api('left_list').then(function (j) { S.leftItems = j.items || []; S.leftN = S.leftItems.length; if (cb) cb(); }).catch(function () { }); }
   function openLeave(list) {
     if (!list.length) return;
-    var bg = modal('<h2>' + toBn(list.length) + ' জনকে তালিকা থেকে বাদ দিন</h2>' +
-      '<p class="help">বাদ দিলে তথ্য মুছে যায় না। “অবস্থা → বাদ পড়া / উত্তীর্ণ” থেকে যেকোনো সময় আবার তালিকায় ফেরত আনা যাবে।</p>' +
+    var bg = modal('<h2>' + toBn(list.length) + ' জনকে নিষ্ক্রিয় করুন</h2>' +
+      '<p class="help">নিষ্ক্রিয় করলে তথ্য মুছে যায় না, শ্রেণিসহ সব সেভ থাকে। তবে সক্রিয় তালিকা, হাজিরা, এডমিট, রেজাল্ট আর আইডি কার্ডে আসবে না। শিক্ষার্থী পাতার “নিষ্ক্রিয়” ট্যাব থেকে যেকোনো সময় আবার সক্রিয় করা যাবে।</p>' +
       '<div class="pk-sel">' + list.slice(0, 12).map(function (s) { return '<span class="pk-chip">' + esc(s.name_bn) + ' <small>' + esc(s.student_id || '') + '</small></span>'; }).join('') + (list.length > 12 ? '<span class="help">আরও ' + toBn(list.length - 12) + ' জন</span>' : '') + '</div>' +
-      '<b>কারণ</b><div class="opt-row"><label><input type="radio" name="lr" value="TC নিয়েছে" checked> TC নিয়েছে</label><label><input type="radio" name="lr" value="পড়া ছেড়ে দিয়েছে"> পড়া ছেড়ে দিয়েছে</label><label><input type="radio" name="lr" value="অন্য কারণ"> অন্য কারণ</label></div>' +
+      '<b>কারণ</b><div class="opt-row"><label><input type="radio" name="lr" value="পড়া ছেড়ে দিয়েছে" checked> পড়া ছেড়ে দিয়েছে</label><label><input type="radio" name="lr" value="TC নিয়েছে"> TC নিয়েছে</label><label><input type="radio" name="lr" value="অন্য কারণ"> অন্য কারণ</label></div>' +
       '<label class="full">নোট (ইচ্ছা করলে)<input id="lnote" maxlength="120" style="width:100%"></label>' +
-      '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">বাদ দিন</button></div>');
+      '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">নিষ্ক্রিয় করুন</button></div>');
     bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
     bg.querySelector('[data-x=yes]').onclick = function () {
       var r = bg.querySelector('[name=lr]:checked').value, n = bg.querySelector('#lnote').value.trim();
       this.disabled = true;
       api('student_leave', { ids: list.map(function (s) { return s.id; }), reason: r + (n ? ' — ' + n : '') }).then(function (j) {
-        S.students = j.students; S.sel.clear(); bg.remove(); toast(toBn(j.left) + ' জনকে তালিকা থেকে বাদ দেওয়া হয়েছে'); renderStudents();
+        S.students = j.students; S.leftN = null; S.sel.clear(); bg.remove(); toast(toBn(j.left) + ' জনকে নিষ্ক্রিয় করা হয়েছে'); renderStudents();
       }, function () { bg.remove(); });
     };
   }
@@ -910,7 +916,7 @@
     var tabs = '';
     var head = isNew ? '<div class="ed-new"><h2>নতুন শিক্ষার্থী</h2><button class="btn sm" type="button" id="blankform">' + ic('print') + 'ফাঁকা ভর্তি ফরম প্রিন্ট</button></div>' : '<div class="ed-head"><div class="ed-ph">' + (s.photo ? '<img src="' + photoUrl(s) + '" alt="">' : '') + '</div><div><h2>' + esc(s.name_bn || '') + '</h2><p>' + esc(s.student_id || '—') + (s.reg_no ? ' · রেজি ' + esc(s.reg_no) : '') + ' · ' + esc(s['class'] || 'শ্রেণি নেই') + (s.section ? ' (' + esc(s.section) + ')' : '') + '</p></div></div>';
     var bg = modal(head + tabs + '<div class="edit-grid" id="ed-info">' + f + right + '</div><div id="ed-x" hidden></div>' +
-      '<div class="foot">' + (isNew ? '' : '<span class="foot-l">' + (isAdmin() ? '<button class="btn red ghost" data-x="del">🗑 ডিলিট</button>' : '') + '<button class="btn" data-x="leave">বাদ দিন / TC</button></span>') +
+      '<div class="foot">' + (isNew ? '' : '<span class="foot-l">' + (isAdmin() ? '<button class="btn red ghost" data-x="del">🗑 ডিলিট</button>' : '') + '<button class="btn" data-x="leave">নিষ্ক্রিয় করুন</button></span>') +
       '<button class="btn" data-x="close">বাতিল</button><button class="btn pri" data-x="save">✔ সেভ করুন</button></div>', true);
     var form = bg.querySelector('.form');
     var newPhoto = null;
@@ -1591,10 +1597,13 @@
     document.getElementById('crlist').onclick = openCertRegister;
     m.innerHTML = '<div class="panel pp"><div class="search pp-q">' + ic('search') + '<input type="search" id="ckq" placeholder="শিক্ষার্থীর নাম, আইডি বা রেজি নং লিখুন" aria-label="শিক্ষার্থী খুঁজুন" autocomplete="off"></div><div id="ckres" class="pk-res"></div></div><div id="ckone"></div>';
     var q = document.getElementById('ckq'), res = document.getElementById('ckres'), one = document.getElementById('ckone');
-    function find(v) { v = v.trim().toLowerCase(); var ve = toEn(v); return !v ? [] : S.students.filter(function (s) { return [s.name_bn, s.name_en, s.student_id, s.reg_no].some(function (x) { x = String(x || '').toLowerCase(); return x.indexOf(v) >= 0 || (ve !== v && x.indexOf(ve) >= 0); }); }).slice(0, 8); }
+    var pool = S.students.slice();
+    loadLeftN(function () { pool = S.students.concat(S.leftItems.map(function (x) { return Object.assign({}, x.s || {}, { _inact: x.reason || 'উত্তীর্ণ', _aid: x.id }); }).filter(function (s) { return s.name_bn; })); });
+    var tagI = function (s) { return s._inact ? ' <span class="tag w">নিষ্ক্রিয়</span>' : ''; };
+    function find(v) { v = v.trim().toLowerCase(); var ve = toEn(v); return !v ? [] : pool.filter(function (s) { return [s.name_bn, s.name_en, s.student_id, s.reg_no].some(function (x) { x = String(x || '').toLowerCase(); return x.indexOf(v) >= 0 || (ve !== v && x.indexOf(ve) >= 0); }); }).sort(function (a, b) { return (b.student_id === ve) - (a.student_id === ve); }).slice(0, 8); }
     function pickS(s) {
       q.value = ''; res.innerHTML = '';
-      one.innerHTML = '<div class="panel ck-one"><div class="ck-who">' + (s.photo ? '<img src="' + photoUrl(s) + '" alt="">' : '') + '<div><b>' + esc(s.name_bn) + '</b><small>' + esc(s.student_id || '') + ' · ' + esc(s['class'] || '') + (s.father ? ' · পিতা: ' + esc(s.father) : '') + '</small></div><button class="btn sm ghost" id="ckx">অন্য কেউ</button></div>' +
+      one.innerHTML = '<div class="panel ck-one"><div class="ck-who">' + (s.photo ? '<img src="' + photoUrl(s) + '" alt="">' : '') + '<div><b>' + esc(s.name_bn) + tagI(s) + '</b><small>' + esc(s.student_id || '') + ' · ' + esc(s['class'] || '') + (s.father ? ' · পিতা: ' + esc(s.father) : '') + (s._inact ? ' · ' + esc(s._inact) : '') + '</small></div><button class="btn sm ghost" id="ckx">অন্য কেউ</button></div>' +
         '<div class="ck-btns">' + [['cert', 'প্রত্যয়নপত্র'], ['test', 'প্রশংসাপত্র'], ['tc', 'ছাড়পত্র (TC)']].map(function (k) { return '<button class="btn gold" data-ck="' + k[0] + '">' + ic('doc') + k[1] + '</button>'; }).join('') + '</div>' +
         '<p class="help">বাংলা না ইংরেজি, সেটা পরের ধাপে বেছে নিতে পারবেন। প্রিন্ট বা সেভ করলে “প্রত্যয়ন লিস্ট”-এ জমা থাকবে।</p></div>';
       one.querySelectorAll('[data-ck]').forEach(function (b) { b.onclick = function () { openCertificate(s, b.dataset.ck); }; });
@@ -1602,15 +1611,15 @@
     }
     q.oninput = function () {
       var r = find(q.value);
-      res.innerHTML = !q.value.trim() ? '' : r.length ? r.map(function (s) { return '<button type="button" data-ps="' + s.id + '"><b>' + esc(s.name_bn) + '</b> <small>' + esc(s.student_id || '') + ' · ' + esc(s['class'] || '') + (s.father ? ' · পিতা: ' + esc(s.father) : '') + '</small></button>'; }).join('') : '<div class="help">কেউ মেলেনি</div>';
+      res.innerHTML = !q.value.trim() ? '' : r.length ? r.map(function (s) { return '<button type="button" data-ps="' + pool.indexOf(s) + '"><b>' + esc(s.name_bn) + '</b>' + tagI(s) + ' <small>' + esc(s.student_id || '') + ' · ' + esc(s['class'] || '') + (s.father ? ' · পিতা: ' + esc(s.father) : '') + '</small></button>'; }).join('') : '<div class="help">কেউ মেলেনি</div>';
     };
     q.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return; e.preventDefault();
-      var v = toEn(q.value.trim()), ex = S.students.find(function (s) { return s.student_id === v || toEn(scanId(q.value)) === s.student_id; });
+      var v = toEn(q.value.trim()), ex = pool.find(function (s) { return s.student_id && (s.student_id === v || toEn(scanId(q.value)) === s.student_id); });
       if (ex) return pickS(ex);
       var r = find(q.value); if (r.length === 1) pickS(r[0]);
     });
-    res.onclick = function (e) { var b = e.target.closest('[data-ps]'); if (!b) return; pickS(S.students.find(function (x) { return x.id == b.dataset.ps; })); };
+    res.onclick = function (e) { var b = e.target.closest('[data-ps]'); if (!b) return; pickS(pool[+b.dataset.ps]); };
     q.focus();
   }
 

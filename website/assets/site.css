@@ -215,3 +215,4 @@ ul.ticks li:before{content:"✓";position:absolute;left:0;top:2px;width:20px;hei
 main .sec-t{margin-top:26px}
 @media (max-width:860px){.people.p4{grid-template-columns:1fr 1fr}.people.staff-row{grid-template-columns:repeat(3,1fr)}}
 .lab-row{justify-content:center}.people.lab-row .person.sm .mut{display:block;font-size:12px}
+.people.lab-row{display:flex;flex-wrap:wrap;justify-content:center}.people.lab-row .person{width:200px}

@@ -108,3 +108,38 @@ main>.wrap:first-child{margin-top:22px}
   .principal{flex-direction:column}.tb-r{margin-left:0}
   .result{flex-direction:column}.pg-photo{float:none;width:100%}
 }
+/* home: principal lead section */
+.lead{position:relative;color:#fff;background:#0b3325;overflow:hidden;padding:58px 0 96px}
+.lead:before{content:"";position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23D9B451' stroke-width='1.2'%3E%3Cpath d='M40 4l10 26 26 10-26 10-10 26-10-26L4 40l26-10z'/%3E%3Ccircle cx='40' cy='40' r='12'/%3E%3C/g%3E%3C/svg%3E")}
+.lead:after{content:"";position:absolute;right:-12%;top:-40%;width:70%;height:180%;background:radial-gradient(closest-side,rgba(217,180,81,.22),transparent);pointer-events:none}
+.lead.after-slides{padding-top:46px}
+.lead-in{position:relative;z-index:1;display:grid;grid-template-columns:300px 1fr;gap:54px;align-items:center}
+.pr-frame{text-align:center}
+.arch{width:250px;height:310px;margin:0 auto;border-radius:125px 125px 16px 16px;padding:7px;background:linear-gradient(160deg,#f3dc8e,#b8902f 55%,#f0d27a);box-shadow:0 22px 50px rgba(0,0,0,.45)}
+.arch img,.arch .noph{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:119px 119px 11px 11px;display:grid;place-items:center;background:#e9efe9;color:#9aa59f;font-size:15px}
+.pr-name{margin-top:16px;display:flex;flex-direction:column}
+.pr-name b{font-size:19px}.pr-name span{color:var(--gold);font-weight:600;font-size:15px}
+.eyebrow{display:inline-block;color:var(--gold);font-weight:700;letter-spacing:.5px;border:1px solid rgba(217,180,81,.5);border-radius:30px;padding:3px 16px;font-size:14.5px}
+.quote{font:800 92px/0.6 Georgia,serif;color:var(--gold);opacity:.55;margin:28px 0 0}
+.pr-msg p{font-size:18px;line-height:1.95;color:#e5efe9;margin:6px 0 24px;text-align:justify}
+.lead-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn.gold{background:linear-gradient(135deg,#e8c869,#c99c35);color:#1d2a20}.btn.gold:hover{filter:brightness(1.06)}
+.btn.line{background:transparent;border:1.5px solid rgba(255,255,255,.45)}.btn.line:hover{background:rgba(255,255,255,.08)}
+.statbar{position:relative;z-index:2;margin:-52px 0 24px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-radius:18px;box-shadow:0 18px 40px rgba(14,59,44,.14);overflow:hidden;border-bottom:4px solid var(--gold)}
+.statbar div{padding:20px 16px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.statbar div+div{border-left:1px solid var(--line)}
+.statbar i{font-style:normal;font-size:26px;line-height:1}.statbar b{font-size:30px;color:var(--g);line-height:1.4}.statbar span{color:var(--mut);font-size:14px}
+.ndate{float:left;width:52px;height:52px;margin-right:12px;border-radius:12px;background:#eef5f1;color:var(--g2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.1}
+.ndate b{font-size:19px}
+.nlist a{display:flow-root;padding:10px 0}.nt{display:block;padding-top:4px;font-weight:600}
+.services{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}
+.services a{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 18px;color:var(--ink);display:flex;flex-direction:column;gap:4px;transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.services a:before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:linear-gradient(90deg,var(--g),var(--gold))}
+.services a:hover{text-decoration:none;transform:translateY(-4px);box-shadow:0 14px 30px rgba(14,59,44,.12)}
+.services i{font-style:normal;font-size:30px;width:56px;height:56px;border-radius:14px;background:#eef5f1;display:grid;place-items:center;margin-bottom:8px}
+.services b{font-size:17px;color:var(--g)}.services span{color:var(--mut);font-size:14px}
+@media (max-width:860px){
+  .lead{padding:34px 0 80px}.lead-in{grid-template-columns:1fr;gap:20px}.arch{width:190px;height:236px}
+  .pr-msg{text-align:center}.pr-msg p{font-size:16px}.lead-btns{justify-content:center}
+  .statbar,.services{grid-template-columns:repeat(2,1fr)}.statbar div:nth-child(3){border-left:0}
+}

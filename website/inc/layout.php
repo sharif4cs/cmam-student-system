@@ -24,7 +24,7 @@ function page_head($title, $active = '') {
 <meta name="description" content="<?= e($s['site_name'] . ' - ' . $s['address']) ?>">
 <link rel="icon" href="<?= $b ?>img.php?logo=1">
 <link rel="stylesheet" href="<?= $b ?>assets/fonts.css?v=1">
-<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219a">
+<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219b">
 </head>
 <body>
 <div class="topbar"><div class="wrap">

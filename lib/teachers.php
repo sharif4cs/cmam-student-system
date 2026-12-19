@@ -2,7 +2,7 @@
 /* Teachers & staff. */
 require_once __DIR__ . '/fees.php';
 
-const TEACHER_FIELDS = ['staff_id', 'name_bn', 'name_en', 'designation', 'subject', 'mobile', 'email', 'blood_group', 'joining_date', 'nid', 'address', 'photo', 'photo_pos', 'sort_order', 'active', 'dob', 'mpo_index', 'staff_type', 'designation_en', 'subject_en'];
+const TEACHER_FIELDS = ['staff_id', 'name_bn', 'name_en', 'designation', 'subject', 'mobile', 'email', 'blood_group', 'joining_date', 'nid', 'address', 'photo', 'photo_pos', 'sort_order', 'active', 'dob', 'mpo_index', 'staff_type', 'designation_en', 'subject_en', 'web_show'];
 function ensure_teacher_schema() {
     if (schema_ok()) return;
     static $done = false;

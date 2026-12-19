@@ -1,0 +1,42 @@
+:root{--g:#0E3B2C;--g2:#14523d;--gold:#D9B451;--bg:#f3f5f2;--ink:#1d2b25;--mut:#69786f;--line:#e1e7e3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Hind Siliguri",system-ui,sans-serif}
+a{color:var(--g2)}
+.mut{color:var(--mut)}.small{font-size:13px}
+.btn{display:inline-block;background:var(--g);color:#fff;border:0;border-radius:9px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--g2)}.btn.ghost{background:#fff;color:var(--g);border:1.5px solid #cfdad3}.btn.red{background:#c93b3b}.btn.sm{padding:4px 11px;font-size:13.5px}
+.flash{background:#fff7df;border:1px solid #ecd58c;padding:9px 14px;border-radius:9px;margin:0 0 14px}
+.login{min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,#1d6b50,var(--g))}
+.box{background:#fff;width:min(380px,92vw);padding:30px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center}
+.box img{width:76px;height:76px;object-fit:contain}.box h1{margin:6px 0 0;color:var(--g);font-size:23px}
+.box label{display:block;text-align:left;font-weight:600;margin:12px 0}.box .btn{width:100%;padding:11px;margin-top:6px}
+input,select,textarea{font:inherit;width:100%;padding:8px 11px;border:1.5px solid #cfd9d3;border-radius:9px;margin-top:3px;background:#fff}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--g2);box-shadow:0 0 0 3px rgba(20,82,61,.12)}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.sb{background:var(--g);color:#fff;padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.sb-h{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
+.sb-h img{width:40px;height:40px;background:#fff;border-radius:50%;padding:3px}
+.sb a,.lo{display:block;color:#dce9e2;text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:600;margin:2px 0;width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer}
+.sb a:hover,.lo:hover{background:rgba(255,255,255,.08);color:#fff}.sb a.on{background:var(--gold);color:#1a2a20}
+.mn{padding:24px 30px;max-width:1100px}
+.mn h1{margin:0 0 14px;color:var(--g);font-size:24px}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.panel h2{margin:0 0 10px;font-size:18px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.form label{font-weight:600;font-size:14.5px}.form .full{grid-column:1/-1}.form.narrow{max-width:480px;grid-template-columns:1fr}
+.checks{display:flex;gap:22px;flex-wrap:wrap}.checks label,.ck{font-weight:500;display:flex;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink)}
+.tile b{display:block;font-size:30px;color:var(--g)}.tile span{color:var(--mut)}
+.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{background:#f3f7f4;color:var(--g)}.nw{white-space:nowrap}.r{text-align:right}
+.inl{display:inline}.inl input{width:auto;display:inline-block;padding:4px 8px;margin:0 4px 0 0}
+.ok{color:#1d7d45;font-weight:700}.off{color:#a0681a;font-weight:700}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.gi{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fafafa}
+.gi img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.gi span{display:block;font-size:12.5px;padding:4px 8px;min-height:26px}.gi form{padding:0 8px 8px}
+.slide-row{display:grid;grid-template-columns:220px 1fr auto;gap:16px;align-items:start}.slide-row img{width:100%;border-radius:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chips a{padding:5px 14px;border:1px solid var(--line);border-radius:20px;text-decoration:none;background:#fff;color:var(--ink)}.chips a.on{background:var(--g);color:#fff}
+@media (max-width:800px){.shell{grid-template-columns:1fr}.sb{position:static;height:auto}.form,.tiles,.slide-row{grid-template-columns:1fr}.mn{padding:16px}}

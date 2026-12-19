@@ -270,7 +270,7 @@
     $app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><div class="arch">' + logo + '</div><div><h1>' + esc(st.name1) + '<br>' + esc(st.name2) + '</h1><small>শিক্ষার্থী ব্যবস্থাপনা ও আইডি কার্ড</small></div></div>' +
       '<nav class="nav">' + navHtml() + '</nav>' +
       '<div class="side-foot"><span>' + (S.user ? '<b class="who">' + esc(S.user.username) + '</b> · ' + (S.user.role === 'admin' ? 'অ্যাডমিন' : 'অপারেটর') + '<br>' : '') + 'শিক্ষাবর্ষ ' + esc(toBn(st.default_session || '')) + '</span><button id="logout" title="লগআউট">' + ic('out') + '<span>লগআউট</span></button></div></aside>' +
-      '<main class="main"><header class="phead"><div><h2>' + pg[0] + '</h2><p>' + pg[2] + '</p></div><div class="acts" id="pacts"></div></header><div class="wrap" id="main"></div><footer class="pfoot">Developed by <a href="https://www.facebook.com/cse.sharif" target="_blank" rel="noopener noreferrer">Sharif Ahmed</a></footer></main></div>';
+      '<main class="main"><header class="phead"><div><h2>' + pg[0] + '</h2><p>' + pg[2] + '</p></div><div class="acts" id="pacts"></div><a class="btn web-btn" href="' + esc(st.web_admin_url || '../cmam.edu.bd/admin/') + '" target="_blank" rel="noopener" title="ওয়েবসাইটের নোটিশ, ছবি ও লেখা (আলাদা লগইন)">🌐 ওয়েবসাইট ম্যানেজ</a></header><div class="wrap" id="main"></div><footer class="pfoot">Developed by <a href="https://www.facebook.com/cse.sharif" target="_blank" rel="noopener noreferrer">Sharif Ahmed</a></footer></main></div>';
     $app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }; });
     document.getElementById('logout').onclick = function () { api('logout').then(showLogin); };
     document.body.classList.toggle('is-operator', !isAdmin());
@@ -1326,7 +1326,8 @@
     '.c-sign img{height:16mm;max-width:60mm;object-fit:contain;display:block;margin:0 auto -1mm}.c-sign .c-sline{border-top:.3mm solid #444;width:52mm;margin:0 auto 1mm}' +
     '.c-edit{outline:none}.cert-wrap .c-edit:hover{background:#fffbe6}.cert-wrap .c-edit:focus{background:#fff6cc}' +
     '.c-enpage .c-meta,.c-enpage .c-title,.c-enpage .c-body,.c-enpage .c-wish,.c-enpage .c-sign{font-family:"Times New Roman",Times,serif}.c-enpage .c-title{font-size:22pt;letter-spacing:1pt}' +
-    '.c-enpage .c-body{font-size:14pt;line-height:1.95}.c-enpage .c-wish{font-size:14pt}';
+    '.c-enpage .c-body{font-size:14pt;line-height:1.95}.c-enpage .c-wish{font-size:14pt}' +
+    '.c-qr{position:absolute;left:25.4mm;top:84mm;width:30mm;text-align:center;font:9pt "Times New Roman",serif;line-height:1.25}.c-qr img{width:26mm;height:26mm;display:block;margin:0 auto 1mm}.c-qr b{display:block;font:700 9.5pt monospace;letter-spacing:.5pt}.c-qr span{display:block;font-family:SolaimanLipi,serif;font-size:8.5pt}';
   // স্মারক template: {বছর} = session start year, {শ্রেণি} = class, {n} = running serial (filled by server at print)
   function memoTplEn(s) {
     var yr = (toEn(String(S.settings.default_session || '')).match(/\d{4}/) || [String(new Date().getFullYear())])[0];
@@ -1406,7 +1407,7 @@
       var custom = me !== autoMemo && me !== st._memo;
       saveChanged();
       return api('cert_issue', { lang: lang, memo_tpl: custom ? me : memoTpl(s), id: s.id, student_id: s.student_id || '', name_bn: s.name_bn || '', 'class': s['class'] || '', kind: K.name + (en ? ' (English)' : ''), body: '' }).then(function (j) {
-        issued = j; st._memo = j.memo; memoEl().textContent = j.memo; memoEl().removeAttribute('contenteditable'); return j;
+        issued = j; st._memo = j.memo; memoEl().textContent = j.memo; memoEl().removeAttribute('contenteditable'); addVerifyQr(bg.querySelector('.cert-page'), j); return j;
       });
     }
     function finalPage(j) {
@@ -1426,6 +1427,18 @@
     act(bg.querySelector('[data-x=pdf]'), function (j, html) { return certPdf(html, CERT_CSS, pdfName(j.memo, s.name_bn)); });
     act(bg.querySelector('[data-x=save]'), function (j) { toast('সেভ হয়েছে (' + j.memo + '). পরে "প্রত্যয়ন লিস্ট" থেকে প্রিন্ট বা ডাউনলোড করুন', 4000); });
   }
+  /* verification QR on the left (opposite the photo): opens the website's check page for this certificate */
+  function addVerifyQr(page, j) {
+    if (!page || !j.code || page.querySelector('.c-qr')) return;
+    var url = String(S.settings.site_url || 'https://cmam.edu.bd').replace(/\/+$/, '') + '/verify.php?c=' + j.code;
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    var q = qrcode(0, 'M'); q.addData(url, 'Byte'); q.make();
+    var svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    var d = document.createElement('div'); d.className = 'c-qr';
+    d.innerHTML = '<img alt="" src="data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) + '"><b>' + j.code.slice(0, 5) + '-' + j.code.slice(5) + '</b><span>' + (st0Lang(page) ? 'Scan to verify' : 'স্ক্যান করে যাচাই করুন') + '</span>';
+    page.appendChild(d);
+  }
+  function st0Lang(page) { return page.classList.contains('c-enpage'); }
   function imgsOf(html) { var t = document.createElement('div'); t.innerHTML = html; return Array.prototype.map.call(t.querySelectorAll('img'), function (i) { return i.getAttribute('src'); }); }
   function pdfName(memo, name) { return (String(memo || '') + '_' + String(name || '')).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf'; }
   function loadScript(src) {
@@ -2040,7 +2053,7 @@
       rows: [['user', 'Designation', t.designation_en || t.designation || ''], ['id', 'Index No', idx], mid, ['phone', 'Mobile', toEn(t.mobile || '')]].filter(Boolean).slice(0, 4) };
   }
   teacherCard.cfg = staffCfg;
-  var TFIELDS = [['name_bn', 'নাম (বাংলা) *'], ['name_en', 'Name (English)'], ['staff_type', 'শিক্ষক / কর্মচারী'], ['designation', 'পদবি (যেমন সহকারী শিক্ষক)'], ['designation_en', 'Designation (English, কার্ডে)'], ['subject', 'বিষয়'], ['subject_en', 'Subject (English, কার্ডে)'], ['dob', 'জন্ম তারিখ'], ['mpo_index', 'MPO ইনডেক্স নং (কার্ডে)'], ['mobile', 'মোবাইল'], ['email', 'ইমেইল'], ['blood_group', 'রক্তের গ্রুপ'], ['joining_date', 'যোগদানের তারিখ'], ['nid', 'জাতীয় পরিচয়পত্র নং'], ['staff_id', 'শিক্ষক আইডি (খালি রাখলে নিজে থেকে)'], ['sort_order', 'তালিকায় ক্রম (১, ২, ৩…)'], ['address', 'ঠিকানা']];
+  var TFIELDS = [['name_bn', 'নাম (বাংলা) *'], ['name_en', 'Name (English)'], ['staff_type', 'শিক্ষক / কর্মচারী'], ['web_show', 'ওয়েবসাইটে দেখাবে'], ['designation', 'পদবি (যেমন সহকারী শিক্ষক)'], ['designation_en', 'Designation (English, কার্ডে)'], ['subject', 'বিষয়'], ['subject_en', 'Subject (English, কার্ডে)'], ['dob', 'জন্ম তারিখ'], ['mpo_index', 'MPO ইনডেক্স নং (কার্ডে)'], ['mobile', 'মোবাইল'], ['email', 'ইমেইল'], ['blood_group', 'রক্তের গ্রুপ'], ['joining_date', 'যোগদানের তারিখ'], ['nid', 'জাতীয় পরিচয়পত্র নং'], ['staff_id', 'শিক্ষক আইডি (খালি রাখলে নিজে থেকে)'], ['sort_order', 'তালিকায় ক্রম (১, ২, ৩…)'], ['address', 'ঠিকানা']];
   function renderTeachers() {
     var m = document.getElementById('main');
     document.getElementById('pacts').innerHTML = '<button class="btn pri" id="tadd">' + ic('plus') + 'নতুন শিক্ষক</button>';
@@ -2057,7 +2070,7 @@
   }
   function openTeacher(t) {
     var isNew = !t; t = t || {};
-    var f = '<div class="form">' + TFIELDS.map(function (fd) { if (fd[0] === 'staff_type') return '<label>' + fd[1] + '<select name="staff_type">' + ['শিক্ষক', 'কর্মচারী'].map(function (o) { return '<option' + ((t.staff_type || 'শিক্ষক') === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; return '<label' + (fd[0] === 'address' ? ' class="full"' : '') + '>' + fd[1] + '<input name="' + fd[0] + '" value="' + esc(t[fd[0]] == null ? '' : t[fd[0]]) + '"></label>'; }).join('') + '<input type="hidden" name="photo_pos" value="' + esc(t.photo_pos || '') + '"></div>';
+    var f = '<div class="form">' + TFIELDS.map(function (fd) { if (fd[0] === 'web_show') return '<label>' + fd[1] + '<select name="web_show"><option value="">হ্যাঁ</option><option value="0"' + (String(t.web_show) === '0' ? ' selected' : '') + '>না</option></select></label>'; if (fd[0] === 'staff_type') return '<label>' + fd[1] + '<select name="staff_type">' + ['শিক্ষক', 'কর্মচারী'].map(function (o) { return '<option' + ((t.staff_type || 'শিক্ষক') === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; return '<label' + (fd[0] === 'address' ? ' class="full"' : '') + '>' + fd[1] + '<input name="' + fd[0] + '" value="' + esc(t[fd[0]] == null ? '' : t[fd[0]]) + '"></label>'; }).join('') + '<input type="hidden" name="photo_pos" value="' + esc(t.photo_pos || '') + '"></div>';
     var bg = modal('<h2>' + (isNew ? 'নতুন শিক্ষক' : 'শিক্ষকের তথ্য: ' + esc(t.name_bn)) + '</h2><div class="edit-grid">' + f +
       '<div><div class="preview-card" id="tpv" title="ছবি ড্র্যাগ করে সরান"></div><div class="pos-bar"><span>✥ কার্ডে ছবি ড্র্যাগ করে সরান</span><label>জুম <input type="range" id="tpzoom" min="0.8" max="1.8" step="0.01"></label><button class="btn sm" id="tpreset" type="button">রিসেট</button></div><div class="photo-box"><img id="tpimg" src="' + (photoUrl(t) || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') + '"><div><input type="file" id="tpf" accept="image/*" style="display:none"><button class="btn" id="tpb" type="button">📷 ছবি ' + (t.photo ? 'বদলান' : 'দিন') + '</button></div></div></div></div>' +
       '<div class="foot">' + (isNew || !isAdmin() ? '' : '<button class="btn red" data-x="del" style="margin-right:auto">🗑 ডিলিট</button>') + '<button class="btn" data-x="no">বাতিল</button><button class="btn pri" data-x="yes">✔ সেভ করুন</button></div>', true);

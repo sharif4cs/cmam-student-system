@@ -1,0 +1,162 @@
+<?php
+/* Public website + website admin. Same database as the internal app (its lib/db.php and config.php).
+   The website only READS students, teachers, certificates and exam settings;
+   it writes only its own web_* tables. */
+define('WEB_DIR', dirname(__DIR__));
+function wcfg() {
+    static $c = null;
+    if ($c === null) {
+        $f = WEB_DIR . '/config.php';
+        $c = (is_file($f) ? require $f : []) + ['app_dir' => WEB_DIR . '/../cmam', 'site_url' => 'https://cmam.edu.bd'];
+        $c['app_dir'] = rtrim($c['app_dir'], '/\\');
+    }
+    return $c;
+}
+require_once wcfg()['app_dir'] . '/lib/db.php';
+
+const WEB_SCHEMA_VER = '2026121901';
+function web_now() { return date('Y-m-d H:i:s'); }
+function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function bn($s) { return strtr((string)$s, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯']); }
+function bn_date($d) {
+    $t = strtotime((string)$d); if (!$t) return '';
+    $m = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+    return bn(date('j', $t)) . ' ' . $m[(int)date('n', $t) - 1] . ' ' . bn(date('Y', $t));
+}
+function paras($s) {   // plain text -> paragraphs (no HTML from the editor is ever printed)
+    $out = '';
+    foreach (preg_split("/\R{2,}/", trim((string)$s)) as $p) if (trim($p) !== '') $out .= '<p>' . nl2br(e(trim($p))) . '</p>';
+    return $out;
+}
+function client_ip() { return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45); }
+
+function web_db() {
+    static $ok = false;
+    $pdo = db();
+    if (!$ok) {
+        $ok = true;
+        $v = false;
+        try { $v = $pdo->query("SELECT v FROM web_settings WHERE k='schema_ver'")->fetchColumn(); } catch (Throwable $e) { }
+        if ($v !== WEB_SCHEMA_VER) web_ensure_schema($pdo);
+    }
+    return $pdo;
+}
+function web_ensure_schema($pdo) {
+    $mysql = cfg()['driver'] === 'mysql';
+    $pk = $mysql ? 'INT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $txt = $mysql ? 'VARCHAR(255)' : 'TEXT';
+    $big = $mysql ? 'MEDIUMTEXT' : 'TEXT';
+    $tail = $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_settings (k VARCHAR(64) PRIMARY KEY, v $big)$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_users (id $pk, username VARCHAR(64) UNIQUE, pass $txt, name $txt, active INT DEFAULT 1, must_change INT DEFAULT 0, last_login $txt, created_at $txt)$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_notices (id $pk, title $txt, body $big, file $txt, file_name $txt, notice_date $txt, pinned INT DEFAULT 0, published INT DEFAULT 1, created_by $txt, created_at $txt, updated_at $txt)$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_gallery (id $pk, album $txt, title $txt, file $txt, sort INT DEFAULT 0, created_at $txt)$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_slides (id $pk, title $txt, subtitle $txt, file $txt, sort INT DEFAULT 0, active INT DEFAULT 1, created_at $txt)$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_pages (slug VARCHAR(32) PRIMARY KEY, title $txt, body $big, photo $txt, updated_at $txt)$tail");
+    // every lookup on the verification page and every login attempt (also used to limit tries per minute)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS web_log (id $pk, kind VARCHAR(16), ip VARCHAR(45), q $txt, ok INT DEFAULT 0, at $txt)$tail");
+    try { $pdo->exec('CREATE INDEX web_log_ip ON web_log (ip, at)'); } catch (Throwable $e) { }
+    // columns the website needs in the app's tables (the app adds them too)
+    try {
+        $have = $mysql ? array_column($pdo->query('SHOW COLUMNS FROM certificates')->fetchAll(), 'Field') : array_column($pdo->query('PRAGMA table_info(certificates)')->fetchAll(), 'name');
+        if (!in_array('verify_code', $have, true)) $pdo->exec("ALTER TABLE certificates ADD COLUMN verify_code $txt");
+    } catch (Throwable $e) { }
+    try {
+        $have = $mysql ? array_column($pdo->query('SHOW COLUMNS FROM teachers')->fetchAll(), 'Field') : array_column($pdo->query('PRAGMA table_info(teachers)')->fetchAll(), 'name');
+        if ($have && !in_array('web_show', $have, true)) $pdo->exec("ALTER TABLE teachers ADD COLUMN web_show $txt");
+    } catch (Throwable $e) { }
+    // first website admin (password must be changed at first login)
+    if (!(int)$pdo->query('SELECT COUNT(*) FROM web_users')->fetchColumn()) {
+        $pdo->prepare('INSERT INTO web_users (username, pass, name, active, must_change, created_at) VALUES (?,?,?,1,1,?)')
+            ->execute(['webadmin', password_hash('cmam@2027', PASSWORD_DEFAULT), 'ওয়েবসাইট অ্যাডমিন', web_now()]);
+    }
+    $pages = [
+        'about' => ['প্রতিষ্ঠান পরিচিতি', "চৌমুহনী মাহমুদিয়া আলিম মাদ্রাসা ভোলা জেলার চরফ্যাশন উপজেলার একটি ঐতিহ্যবাহী দ্বীনি শিক্ষা প্রতিষ্ঠান। ১৯৭৫ সালে প্রতিষ্ঠার পর থেকে প্রতিষ্ঠানটি আধুনিক ও দ্বীনি শিক্ষার সমন্বয়ে শিক্ষার্থীদের গড়ে তুলছে।\n\nএই লেখাটি ওয়েবসাইট অ্যাডমিন থেকে বদলানো যাবে।"],
+        'principal' => ['অধ্যক্ষের বাণী', "আসসালামু আলাইকুম। আমাদের ওয়েবসাইটে আপনাকে স্বাগতম।\n\nএই লেখাটি ওয়েবসাইট অ্যাডমিন থেকে বদলানো যাবে।"],
+        'history' => ['ইতিহাস', 'এখানে প্রতিষ্ঠানের ইতিহাস লিখুন।'],
+        'admission' => ['ভর্তি তথ্য', 'ভর্তি সংক্রান্ত তথ্য এখানে লিখুন।'],
+    ];
+    foreach ($pages as $slug => $p) {
+        $c = $pdo->prepare('SELECT COUNT(*) FROM web_pages WHERE slug=?'); $c->execute([$slug]);
+        if (!$c->fetchColumn()) $pdo->prepare('INSERT INTO web_pages (slug, title, body, photo, updated_at) VALUES (?,?,?,?,?)')->execute([$slug, $p[0], $p[1], '', web_now()]);
+    }
+    wset('schema_ver', WEB_SCHEMA_VER, $pdo);
+}
+function wget($k, $default = null) {
+    $st = web_db()->prepare('SELECT v FROM web_settings WHERE k=?'); $st->execute([$k]);
+    $v = $st->fetchColumn();
+    return $v === false ? $default : $v;
+}
+function wset($k, $v, $pdo = null) {
+    $pdo = $pdo ?: web_db();
+    $pdo->prepare('DELETE FROM web_settings WHERE k=?')->execute([$k]);
+    $pdo->prepare('INSERT INTO web_settings (k, v) VALUES (?,?)')->execute([$k, (string)$v]);
+}
+/* site texts: website admin value, else the app's card/pad settings */
+const SITE_FIELDS = [
+    'site_name' => 'প্রতিষ্ঠানের নাম', 'site_name_en' => 'Name (English)', 'tagline' => 'স্লোগান', 'estd' => 'স্থাপিত',
+    'eiin' => 'EIIN', 'code' => 'মাদ্রাসা কোড', 'address' => 'ঠিকানা', 'phone' => 'মোবাইল', 'email' => 'ইমেইল',
+    'facebook' => 'ফেসবুক পেজের লিংক', 'map' => 'গুগল ম্যাপ এমবেড লিংক (https://www.google.com/maps/embed?...)',
+    'ticker' => 'চলমান লেখা (খালি থাকলে নতুন নোটিশের শিরোনাম চলবে)', 'footer' => 'ফুটারের লেখা',
+];
+function site() {
+    static $s = null;
+    if ($s !== null) return $s;
+    $c = card_settings();
+    $d = [
+        'site_name' => trim(($c['name1'] ?? '') . ' ' . ($c['name2'] ?? '')), 'site_name_en' => $c['pad_name_en'] ?? '',
+        'tagline' => $c['slogan'] ?? '', 'estd' => $c['pad_estd'] ?? '', 'eiin' => '101380', 'code' => '১৬৯১২',
+        'address' => $c['address'] ?? '', 'phone' => $c['phone'] ?? '', 'email' => $c['email'] ?? '',
+        'facebook' => '', 'map' => '', 'ticker' => '', 'footer' => '',
+    ];
+    $s = [];
+    foreach (SITE_FIELDS as $k => $label) { $v = wget('site_' . $k); $s[$k] = ($v === null || $v === '') ? $d[$k] : $v; }
+    $s['principal'] = $c['principal'] ?? 'অধ্যক্ষ';
+    $s['has_logo'] = !empty($c['logo']);
+    return $s;
+}
+function web_page($slug) {
+    $st = web_db()->prepare('SELECT * FROM web_pages WHERE slug=?'); $st->execute([$slug]);
+    return $st->fetch() ?: ['slug' => $slug, 'title' => '', 'body' => '', 'photo' => ''];
+}
+/* tries in the last minute from this address; used to stop guessing */
+function too_many($kind, $limit) {
+    $st = web_db()->prepare('SELECT COUNT(*) FROM web_log WHERE kind=? AND ip=? AND at>=?');
+    $st->execute([$kind, client_ip(), date('Y-m-d H:i:s', time() - 60)]);
+    return (int)$st->fetchColumn() >= $limit;
+}
+function web_log($kind, $q, $ok) {
+    web_db()->prepare('INSERT INTO web_log (kind, ip, q, ok, at) VALUES (?,?,?,?,?)')->execute([$kind, client_ip(), mb_substr((string)$q, 0, 200), $ok ? 1 : 0, web_now()]);
+}
+/* signed, short-lived link to a student's photo (shown only after a correct ID + birth date) */
+function web_secret() {
+    $k = wget('secret');
+    if (!$k) { $k = bin2hex(random_bytes(24)); wset('secret', $k); }
+    return $k;
+}
+function photo_link($kind, $id) {
+    if ($kind === 't') return wbase() . 'img.php?t=' . (int)$id;
+    $exp = time() + 1800;
+    return wbase() . 'img.php?s=' . (int)$id . '&e=' . $exp . '&k=' . substr(hash_hmac('sha256', "s$id|$exp", web_secret()), 0, 24);
+}
+/* birth date written in any of the usual ways -> Y-m-d */
+function norm_date($s) {
+    $s = en_digits(trim((string)$s));
+    if (!preg_match_all('/\d+/', $s, $m) || count($m[0]) < 3) return '';
+    [$a, $b, $c] = array_map('intval', array_slice($m[0], 0, 3));
+    if (strlen($m[0][0]) === 4) { $y = $a; $mo = $b; $d = $c; } else { $d = $a; $mo = $b; $y = $c; }
+    if ($y < 100) $y += $y > 50 ? 1900 : 2000;
+    return checkdate($mo, $d, $y) ? sprintf('%04d-%02d-%02d', $y, $mo, $d) : '';
+}
+/* URL path of the website folder (also right when called from admin/) */
+function wbase() {
+    $d = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+    if (substr($d, -6) === '/admin') $d = substr($d, 0, -6);
+    return rtrim($d, '/') . '/';
+}
+function upload_url($f) { return wbase() . 'uploads/' . str_replace('%2F', '/', rawurlencode((string)$f)); }
+/* small copy made at upload (t_<name>); falls back to the picture itself */
+function thumb_url($f) {
+    $t = dirname((string)$f) . '/t_' . basename((string)$f);
+    return is_file(WEB_DIR . '/uploads/' . $t) ? upload_url($t) : upload_url($f);
+}

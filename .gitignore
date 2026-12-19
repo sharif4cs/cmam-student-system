@@ -8,3 +8,6 @@ uploads/assets/
 *.sqlite
 *.log
 *.zip
+website/config.php
+website/uploads/*
+!website/uploads/.htaccess

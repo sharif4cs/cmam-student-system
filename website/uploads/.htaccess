@@ -1,0 +1,5 @@
+# uploaded pictures and PDFs only: never run scripts from here
+<FilesMatch "\.(php|phtml|phar|php\d|pl|py|cgi|sh|htaccess|html?|svg)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI

@@ -31,6 +31,9 @@ if (!empty($_SESSION['uid'])) {
     if (!empty($_SESSION['last']) && time() - $_SESSION['last'] > IDLE_LIMIT) { $_SESSION = []; session_regenerate_id(true); $GLOBALS['IDLE_OUT'] = true; }
     else $_SESSION['last'] = time();
 }
+// release the session lock at once so the browser can run many requests side by side
+// (photos for a print, dashboard, lists); only login, logout and password change write to it
+if (!in_array($a, ['login', 'logout', 'password'], true)) session_write_close();
 /* a database error is written to data/error.log; the user sees a short message without SQL */
 function public_error(Throwable $e) {
     if ($e instanceof RuntimeException && !($e instanceof PDOException)) return $e->getMessage();
@@ -42,7 +45,7 @@ function public_error(Throwable $e) {
     return 'সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।';
 }
 // actions an operator (non-admin) may not use
-const ADMIN_ONLY = ['cert_body', 'photos_bulk', 'reg_apply', 'reg_apply_many', 'dup_merge', 'dup_ignore', 'reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
+const ADMIN_ONLY = ['bulk_set', 'cert_body', 'photos_bulk', 'reg_apply', 'reg_apply_many', 'dup_merge', 'dup_ignore', 'reg_load', 'teacher_load', 'delete', 'renumber', 'import', 'settings', 'asset', 'regen_ids', 'users_list', 'user_save', 'user_delete',
     'logs', 'clone_site', 'fee_void', 'teacher_delete', 'promote', 'alumni_list', 'trash_restore', 'trash_purge', 'backup_list', 'backup_create', 'backup_download', 'backup_restore'];
 try {
     if (!schema_ok()) {
@@ -116,6 +119,14 @@ try {
         case 'promote':
             $r = promote_students(trim(body()['session'] ?? ''), (array)(body()['moves'] ?? []), !empty(body()['clear_roll']));
             out($r + ['students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll(), 'settings' => card_settings()]);
+        case 'left_list':
+            out(['items' => left_list()]);
+        case 'student_leave':
+            $n = student_leave(array_map('intval', (array)(body()['ids'] ?? [])), body()['reason'] ?? '');
+            out(['ok' => true, 'left' => $n, 'students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll()]);
+        case 'student_return':
+            student_return(body()['id'] ?? 0);
+            out(['ok' => true, 'students' => db()->query('SELECT * FROM students ORDER BY id')->fetchAll()]);
         case 'alumni_list':
             out(['items' => alumni_list()]);
 
@@ -226,6 +237,47 @@ try {
 
         case 'dup_list':
             out(['items' => dup_list()]);
+        case 'dup_ids':
+            // ids of students that appear in a possible-duplicate pair (for the mark in the student list)
+            $ids = [];
+            foreach (dup_list() as $x) { $ids[$x['own']['id']] = (int)$x['reg']['id']; $ids[$x['reg']['id']] = (int)$x['own']['id']; }
+            out(['ids' => $ids]);
+        case 'student_profile':
+            $id = (int)($_GET['id'] ?? 0);
+            $s = get_student($id);
+            if (!$s) out(['error' => 'শিক্ষার্থী পাওয়া যায়নি'], 404);
+            $pdo = db();
+            $yr = date('Y');
+            $st = $pdo->prepare("SELECT COUNT(DISTINCT day) FROM attendance WHERE day LIKE ?"); $st->execute([$yr . '-%']); $open = (int)$st->fetchColumn();
+            $st = $pdo->prepare("SELECT COUNT(*) FROM attendance WHERE student_db_id=? AND day LIKE ?"); $st->execute([$id, $yr . '-%']); $pres = (int)$st->fetchColumn();
+            $st = $pdo->prepare("SELECT day FROM attendance WHERE student_db_id=? ORDER BY day DESC LIMIT 1"); $st->execute([$id]); $last = $st->fetchColumn() ?: '';
+            $st = $pdo->prepare('SELECT exam, session, subject, marks FROM marks WHERE student_db_id=? ORDER BY session, exam'); $st->execute([$id]);
+            $marks = [];
+            foreach ($st->fetchAll() as $r) $marks[$r['exam'] . '|' . $r['session']][$r['subject']] = $r['marks'];
+            $st = $pdo->prepare('SELECT id, memo, kind, issued_at FROM certificates WHERE student_db_id=? ORDER BY id DESC'); $st->execute([$id]);
+            out(['att' => ['open' => $open, 'present' => $pres, 'last' => $last, 'year' => $yr], 'marks' => $marks, 'certs' => $st->fetchAll()]);
+        case 'bulk_set':
+            // set class and/or section for many students at once (class change gives a new student ID)
+            $b = body();
+            $ids = array_values(array_filter(array_map('intval', (array)($b['ids'] ?? []))));
+            $set = [];
+            if (isset($b['class']) && trim((string)$b['class']) !== '') $set['class'] = trim((string)$b['class']);
+            if (isset($b['section']) && $b['section'] !== null && $b['section'] !== false) $set['section'] = trim((string)$b['section']);
+            if (!$ids || !$set) out(['error' => 'শিক্ষার্থী আর নতুন শ্রেণি/শাখা বাছাই করুন'], 400);
+            $cls = array_map(fn($l) => trim(explode('=', $l)[0]), preg_split('/\r?\n/', (string)(card_settings()['classes'] ?? '')));
+            if (isset($set['class']) && !in_array($set['class'], $cls, true)) out(['error' => 'শ্রেণির নাম ঠিক নয়'], 400);
+            backup_safety();
+            $pdo = db(); $n = 0;
+            $pdo->beginTransaction();
+            foreach ($ids as $id) {
+                $old = get_student($id); if (!$old) continue;
+                upsert_student(['id' => $id] + $set);
+                $new = get_student($id);
+                $d = student_diff($old, $new); if ($d !== '') { log_action('edit', student_label($new), $d); $n++; }
+            }
+            $pdo->commit();
+            $in = implode(',', $ids);
+            out(['changed' => $n, 'students' => $pdo->query("SELECT * FROM students WHERE id IN ($in)")->fetchAll()]);
         case 'dup_merge':
             $in = body();
             out(['student' => dup_merge($in['keep'] ?? 0, $in['drop'] ?? 0, !empty($in['use_reg_photo']))]);
@@ -311,6 +363,12 @@ try {
             $s = get_student((int)($_GET['id'] ?? 0));
             $f = $s ? photo_best_path($s['photo']) : null;
             if (!$f) out(['error' => 'ছবি নেই'], 404);
+            // ?w=480: smaller copy for prints (admit card, seat sticker, certificate, marksheet), made once and kept
+            $w = (int)($_GET['w'] ?? 0);
+            if (($w === 240 || $w === 480) && empty($_GET['dl'])) $f = photo_print_copy($f, $w);
+            $et = '"' . md5($f . filemtime($f)) . '"';
+            if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $et) { header('ETag: ' . $et); http_response_code(304); exit; }
+            header('ETag: ' . $et);
             $mime = @mime_content_type($f) ?: 'image/jpeg';
             header('Content-Type: ' . $mime);
             header('Content-Length: ' . filesize($f));

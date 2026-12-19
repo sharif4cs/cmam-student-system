@@ -295,5 +295,14 @@
     X.runPrint('@page{size:210mm 297mm;margin:0}' + X.CERT_CSS + ADM_CSS, html, imgsOf(html));
   }
 
-  window.CMAdmit = { render: render };
+  /* one student's admit card (from the student profile); uses the routine saved for the class */
+  function printOne(X, s, exam, en) {
+    var R = ((X.S.examCfg.routines || {})[exam] || {})[s['class']];
+    if (!R || !R.length) return X.toast('আগে “পরীক্ষা” পেজে ' + exam + ' — ' + (s['class'] || '') + ' শ্রেণির রুটিন সেভ করুন', 4500);
+    R = R.map(function (r) { return r.code ? r : Object.assign({}, r, { code: codeOf(r.subject) }); });
+    var keep = X.S.exExam; X.S.exExam = exam;
+    printAdmit(X, [s], R, en);
+    X.S.exExam = keep;
+  }
+  window.CMAdmit = { render: render, printOne: printOne };
 })();

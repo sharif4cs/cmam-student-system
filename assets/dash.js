@@ -43,19 +43,28 @@
     ];
     var dateLine = BN_DAY[now.getDay()] + ', ' + toBn(now.getDate()) + ' ' + BN_MONTH[now.getMonth()] + ' ' + toBn(now.getFullYear());
 
-    document.getElementById('pacts').innerHTML =
-      '<button class="btn" data-go="attend">' + X.ic('cal') + 'হাজিরা নিন</button>' +
-      '<button class="btn" data-go="print">' + X.ic('print') + 'কার্ড প্রিন্ট</button>' +
-      '<button class="btn pri" id="d-add">' + X.ic('plus') + 'নতুন শিক্ষার্থী</button>';
-
+    var st = S.settings || {};
+    var enName = st.pad_name_en || [st.name1_en, st.name2_en].filter(Boolean).join(' ');
+    var contact = [st.pad_contact || [st.email ? 'E-mail: ' + st.email : '', st.phone ? 'Mobile: ' + st.phone : ''].filter(Boolean).join(', '), st.web].filter(Boolean);
+    // the madrasa's letterhead sits above the page title on the dashboard only
+    var oldM = document.querySelector('.d-mast'); if (oldM) oldM.remove();
+    var mast = document.createElement('header'); mast.className = 'd-mast';
+    mast.innerHTML = (st.logo ? '<img class="d-mast-logo" src="' + esc(st.logo) + '" alt="">' : '') +
+      '<div class="d-mast-t"><h1>' + esc([st.name1, st.name2].filter(Boolean).join(' ')) + '</h1>' +
+        '<div class="d-mast-rule" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 1.5l2.6 4.3 4.9-1.3-1.3 4.9 4.3 2.6-4.3 2.6 1.3 4.9-4.9-1.3L12 22.5l-2.6-4.3-4.9 1.3 1.3-4.9L1.5 12l4.3-2.6-1.3-4.9 4.9 1.3z"/></svg><i></i></div>' +
+        (enName ? '<p class="d-mast-en">' + esc(enName) + '</p>' : '') +
+        (st.pad_estd ? '<p class="d-mast-es">' + esc(st.pad_estd) + '</p>' : '') +
+        '<p class="d-mast-ad">' + esc(st.pad_address || st.address || '') + '</p>' +
+        (contact.length ? '<p class="d-mast-ct">' + contact.map(esc).join('<i>·</i>') + '</p>' : '') + '</div>';
+    var ph = document.querySelector('.phead'); if (ph) ph.parentNode.insertBefore(mast, ph);
     m.innerHTML =
       '<section class="d-hero">' +
-        '<div class="d-hero-l"><p class="d-date">' + dateLine + '</p>' +
+        '<div class="d-hero-l"><p class="d-date"><span>আসসালামু আলাইকুম</span>' + dateLine + '</p>' +
           '<div class="d-total"><b>' + toBn(L.length) + '</b><span>জন শিক্ষার্থী</span></div>' +
           '<div class="d-split"><span><i class="dot b"></i>ছাত্র ' + toBn(nBoy) + '</span><span><i class="dot g"></i>ছাত্রী ' + toBn(nGirl) + '</span>' +
           '<span>শ্রেণি ' + toBn(classes.length) + '</span><span id="d-tch">শিক্ষক ও কর্মচারী …</span></div></div>' +
         '<div class="d-hero-r" id="d-att"><div class="d-att-empty">হাজিরার তথ্য আসছে…</div></div>' +
-        '<svg class="d-arch" viewBox="0 0 200 240" aria-hidden="true"><path d="M20 240V110C20 55 60 18 100 6c40 12 80 49 80 104v130"/><path d="M50 240V118c0-38 24-66 50-76 26 10 50 38 50 76v122"/></svg>' +
+        '<div class="d-lattice" aria-hidden="true"></div>' +
       '</section>' +
 
       '<div class="d-grid">' +
@@ -71,13 +80,10 @@
             return '<li class="' + (t[2] ? '' : 'ok') + '"><button data-todo="' + t[0] + '">' + X.ic(t[3]) + '<span>' + t[1] + '</span><b>' + (t[2] ? toBn(t[2]) : '✓') + '</b></button></li>';
           }).join('') + '</ul></section>' +
 
-        '<section class="panel d-cert" id="d-cert"><div class="d-h"><h3>প্রত্যয়ন পত্র</h3><button class="lnk" id="d-certlist">সব দেখুন</button></div><p class="help">লোড হচ্ছে…</p></section>' +
         '<section class="panel d-sys" id="d-sys"><div class="d-h"><h3>সাম্প্রতিক কাজ</h3></div><p class="help">লোড হচ্ছে…</p></section>' +
       '</div>';
 
     m.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { X.go(b.dataset.go); }; });
-    document.querySelectorAll('#pacts [data-go]').forEach(function (b) { b.onclick = function () { X.go(b.dataset.go); }; });
-    document.getElementById('d-add').onclick = function () { X.addStudent(); };
     m.querySelectorAll('[data-cls]').forEach(function (b) { b.onclick = function () { S.fClass = b.dataset.cls; S.fStatus = ''; S.q = ''; X.go('students'); }; });
     m.querySelectorAll('[data-todo]').forEach(function (b) {
       b.onclick = function () {
@@ -88,10 +94,9 @@
         X.go('students');
       };
     });
-    document.getElementById('d-certlist').onclick = function () { X.openCertRegister(); };
 
     X.api('dash').then(function (d) { fill(X, d, L); }).catch(function () {
-      ['d-att', 'd-cert', 'd-sys'].forEach(function (id) { var e = document.getElementById(id); if (e) e.querySelector('.help, .d-att-empty').textContent = 'তথ্য আনা যায়নি'; });
+      ['d-att', 'd-sys'].forEach(function (id) { var e = document.getElementById(id); if (e) e.querySelector('.help, .d-att-empty').textContent = 'তথ্য আনা যায়নি'; });
     });
   }
 
@@ -128,18 +133,10 @@
         };
       });
     }
-    // certificates
-    var c = document.getElementById('d-cert');
-    if (c) {
-      c.querySelector('.help').outerHTML = '<div class="d-cnum"><div><b>' + toBn(d.cert_month || 0) + '</b><span>এই মাসে</span></div><div><b>' + toBn(d.cert_total || 0) + '</b><span>মোট</span></div></div>' +
-        ((d.cert_recent || []).length ? '<ul class="d-list">' + d.cert_recent.map(function (r) {
-          return '<li><span><b>' + esc(r.name_bn || '') + '</b><small>' + esc(r.kind || '') + ' · ' + esc(r.memo || '') + '</small></span><em>' + esc(ago(r.issued_at, X)) + '</em></li>';
-        }).join('') + '</ul>' : '<p class="help">এখনো কোনো প্রত্যয়ন দেওয়া হয়নি।</p>');
-    }
     // recent activity
     var sy = document.getElementById('d-sys');
     if (sy) {
-      var logs = d.logs || [];
+      var logs = (d.logs || []).slice(0, 6);
       sy.querySelector('.help').outerHTML = logs.length ? '<ul class="d-list">' + logs.map(function (l) {
         return '<li><span><b>' + esc(LOG_BN[l.action] || (X.actBn && X.actBn[l.action]) || l.action || '') + '</b><small>' + esc(l.target || '') + '</small></span><em>' + esc(l.username || '') + ' · ' + esc(ago(l.at, X)) + '</em></li>';
       }).join('') + '</ul>' : '<p class="help">এখনো কোনো কাজের লগ নেই।</p>';

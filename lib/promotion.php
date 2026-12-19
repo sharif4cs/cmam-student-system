@@ -10,6 +10,52 @@ function ensure_alumni_schema() {
     $big = $mysql ? 'MEDIUMTEXT' : 'TEXT';
     $tail = $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
     db()->exec("CREATE TABLE IF NOT EXISTS alumni (id $pk, at $txt, session $txt, class $txt, student_id $txt, name_bn $txt, data $big)$tail");
+    // why the student left (TC, left, ...); empty = passed out by promotion
+    if (!in_array('reason', table_columns('alumni'), true)) db()->exec("ALTER TABLE alumni ADD COLUMN reason $txt");
+}
+
+/* students who leave (TC etc.) are moved out of the list, not deleted; they can be brought back */
+function student_leave($ids, $reason) {
+    ensure_alumni_schema();
+    $reason = mb_substr(trim((string)$reason), 0, 200) ?: 'বাদ দেওয়া হয়েছে';
+    $pdo = db(); $n = 0;
+    $pdo->beginTransaction();
+    try {
+        foreach ($ids as $id) {
+            $s = get_student((int)$id); if (!$s) continue;
+            $pdo->prepare('INSERT INTO alumni (at, session, class, student_id, name_bn, data, reason) VALUES (?,?,?,?,?,?,?)')
+                ->execute([now(), $s['session'] ?? '', $s['class'] ?? '', $s['student_id'] ?? '', $s['name_bn'] ?? '', json_encode($s, JSON_UNESCAPED_UNICODE), $reason]);
+            $pdo->prepare('DELETE FROM students WHERE id=?')->execute([$s['id']]);
+            log_action('leave', student_label($s), $reason);
+            $n++;
+        }
+        $pdo->commit();
+    } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+    return $n;
+}
+function left_list() {
+    ensure_alumni_schema();
+    $rows = db()->query('SELECT id, at, session, class, student_id, name_bn, reason, data FROM alumni ORDER BY id DESC')->fetchAll();
+    foreach ($rows as &$r) { $d = json_decode($r['data'], true) ?: []; $r['father'] = $d['father'] ?? ''; $r['reg_no'] = $d['reg_no'] ?? ''; $r['mobile'] = $d['mobile'] ?? ''; unset($r['data']); }
+    return $rows;
+}
+function student_return($aid) {
+    ensure_alumni_schema();
+    $st = db()->prepare('SELECT * FROM alumni WHERE id=?'); $st->execute([(int)$aid]);
+    $a = $st->fetch();
+    if (!$a) throw new RuntimeException('তালিকায় পাওয়া যায়নি');
+    $s = json_decode($a['data'], true) ?: [];
+    $s = array_intersect_key($s, array_flip(table_columns('students')));
+    if (!$s) throw new RuntimeException('এই শিক্ষার্থীর তথ্য পাওয়া যায়নি');
+    $ex = db()->prepare('SELECT COUNT(*) FROM students WHERE id=?'); $ex->execute([$s['id'] ?? 0]);
+    if ($ex->fetchColumn()) unset($s['id']);
+    if (!empty($s['student_id'])) {
+        $dup = db()->prepare('SELECT COUNT(*) FROM students WHERE student_id=?'); $dup->execute([$s['student_id']]);
+        if ($dup->fetchColumn()) { $s['class_serial'] = next_class_serial($s['class']); $s['student_id'] = make_student_id($s['class'], $s['session'], $s['class_serial']); }
+    }
+    insert_row('students', $s);
+    db()->prepare('DELETE FROM alumni WHERE id=?')->execute([(int)$aid]);
+    log_action('return', student_label($s), 'তালিকায় ফেরত আনা হয়েছে');
 }
 
 /*

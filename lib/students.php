@@ -41,6 +41,27 @@ function save_photo_upload($tmp, $basename) {
 }
 
 /* path of the best-quality file we have for a student photo */
+/* a JPEG copy $w px wide for printing, kept in data/cache/p$w; falls back to the original */
+function photo_print_copy($src, $w) {
+    if (!function_exists('imagecreatefromstring')) return $src;
+    $dir = __DIR__ . '/../data/cache/p' . $w;
+    $dst = $dir . '/' . md5($src) . '.jpg';
+    if (is_file($dst) && filemtime($dst) >= filemtime($src)) return $dst;
+    $info = @getimagesize($src);
+    if (!$info || $info[0] <= $w) return $src;
+    $im = @imagecreatefromstring(file_get_contents($src));
+    if (!$im) return $src;
+    $h = (int)round($info[1] * $w / $info[0]);
+    $out = imagecreatetruecolor($w, $h);
+    imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+    imagecopyresampled($out, $im, 0, 0, 0, 0, $w, $h, $info[0], $info[1]);
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    $tmp = $dst . '.' . getmypid() . '.tmp';
+    $ok = @imagejpeg($out, $tmp, 90) && @rename($tmp, $dst);
+    imagedestroy($im); imagedestroy($out);
+    if (!$ok) { @unlink($tmp); return $src; }
+    return $dst;
+}
 function photo_best_path($photo) {
     if (!$photo) return null;
     $stem = preg_replace('/\.jpg$/', '', basename($photo));

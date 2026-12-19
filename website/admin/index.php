@@ -3,6 +3,7 @@
    Manages only the website's notices, pictures, slides, page texts and contact details.
    It never changes students, teachers or certificates. */
 require __DIR__ . '/../inc/boot.php';
+require_once __DIR__ . '/../inc/principal.php';
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 session_set_cookie_params(['lifetime' => 0, 'path' => wbase() . 'admin/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
 session_name('CMAMWEB');
@@ -158,6 +159,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($up || isset($_POST['nophoto'])) { drop_file($photo); $photo = $up['file'] ?? ''; }
                 $pdo->prepare('UPDATE web_pages SET title=?, body=?, photo=?, updated_at=? WHERE slug=?')->execute([post('title') ?: $pg['title'], post('body'), $photo, web_now(), $slug]);
                 header('Location: index.php?p=pages&slug=' . $slug); $_SESSION['flash'] = 'পাতা সেভ হয়েছে।'; exit;
+            case 'bani_save':
+                $pg = web_page('principal');
+                $up = save_upload('photo', 'pages', false, 1000);
+                $photo = $pg['photo'];
+                if ($up || isset($_POST['nophoto'])) { drop_file($photo); $photo = $up['file'] ?? ''; }
+                if (post('body') === '') throw new RuntimeException('বাণীর লেখা খালি রাখা যাবে না।');
+                $pdo->prepare('UPDATE web_pages SET title=?, body=?, photo=?, updated_at=? WHERE slug=?')->execute([post('title') ?: 'অধ্যক্ষের বাণী', post('body'), $photo, web_now(), 'principal']);
+                wset('pr_name', post('pr_name')); wset('pr_des', post('pr_des'));
+                go('bani', 'অধ্যক্ষের বাণী সেভ হয়েছে।');
             case 'settings':
                 foreach (array_keys(SITE_FIELDS) as $k) wset('site_' . $k, post($k));
                 go('settings', 'সেটিংস সেভ হয়েছে।');
@@ -187,14 +197,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flash = $_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 $s = site();
-$MENU = ['dash' => '🏠 ড্যাশবোর্ড', 'notices' => '📢 নোটিশ', 'gallery' => '🖼 গ্যালারি', 'slides' => '🎞 ব্যানার', 'pages' => '📝 পাতার লেখা', 'settings' => '⚙ যোগাযোগ ও তথ্য', 'log' => '🔎 যাচাই লগ', 'users' => '👥 ইউজার', 'password' => '🔑 পাসওয়ার্ড'];
+$MENU = ['dash' => '🏠 ড্যাশবোর্ড', 'notices' => '📢 নোটিশ', 'gallery' => '🖼 গ্যালারি', 'slides' => '🎞 ব্যানার', 'bani' => '🕌 অধ্যক্ষের বাণী', 'pages' => '📝 পাতার লেখা', 'settings' => '⚙ যোগাযোগ ও তথ্য', 'log' => '🔎 যাচাই লগ', 'users' => '👥 ইউজার', 'password' => '🔑 পাসওয়ার্ড'];
 ?><!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ওয়েবসাইট অ্যাডমিন | <?= e($s['site_name']) ?></title>
 <link rel="icon" href="../img.php?logo=1">
 <link rel="stylesheet" href="../assets/fonts.css?v=1">
-<link rel="stylesheet" href="../assets/admin.css?v=20261219a">
+<link rel="stylesheet" href="../assets/admin.css?v=20261219b">
 </head><body>
 <?php if (!me()): ?>
 <div class="login"><form method="post" class="box">
@@ -227,7 +237,7 @@ case 'dash':
     foreach ([['নোটিশ', $c('SELECT COUNT(*) FROM web_notices'), 'notices'], ['গ্যালারির ছবি', $c('SELECT COUNT(*) FROM web_gallery'), 'gallery'], ['ব্যানার', $c('SELECT COUNT(*) FROM web_slides WHERE active=1'), 'slides'],
               ['আজ যাচাই', $c("SELECT COUNT(*) FROM web_log WHERE kind='verify' AND at>='$today'"), 'log']] as $t)
         echo '<a class="tile" href="?p=' . $t[2] . '"><b>' . bn($t[1]) . '</b><span>' . e($t[0]) . '</span></a>';
-    echo '</div><div class="panel"><h2>দ্রুত কাজ</h2><p><a class="btn" href="?p=notices&edit=0">➕ নতুন নোটিশ</a> <a class="btn ghost" href="?p=gallery">🖼 ছবি যোগ করুন</a> <a class="btn ghost" href="?p=pages">📝 পাতার লেখা বদলান</a></p>
+    echo '</div><div class="panel"><h2>দ্রুত কাজ</h2><p><a class="btn" href="?p=notices&edit=0">➕ নতুন নোটিশ</a> <a class="btn ghost" href="?p=gallery">🖼 ছবি যোগ করুন</a> <a class="btn ghost" href="?p=bani">🕌 অধ্যক্ষের বাণী</a> <a class="btn ghost" href="?p=pages">📝 পাতার লেখা বদলান</a></p>
       <p class="mut">শিক্ষকদের তথ্য সফটওয়্যার থেকে আসে, এখান থেকে বদলানো যায় না। কোনো শিক্ষককে ওয়েবসাইটে লুকাতে সফটওয়্যারের শিক্ষক এডিট পাতায় "ওয়েবসাইটে দেখাবে: না" করুন।</p></div>';
     break;
 
@@ -281,10 +291,11 @@ case 'slides':
     break;
 
 case 'pages':
-    $slug = in_array($_GET['slug'] ?? '', ['about', 'principal', 'history', 'admission'], true) ? $_GET['slug'] : 'about';
+    if (($_GET['slug'] ?? '') === 'principal') { header('Location: index.php?p=bani'); exit; }
+    $slug = in_array($_GET['slug'] ?? '', ['about', 'history', 'admission'], true) ? $_GET['slug'] : 'about';
     $pg = web_page($slug);
     echo '<h1>পাতার লেখা</h1><div class="chips">';
-    foreach (['about', 'principal', 'history', 'admission'] as $k) echo '<a href="?p=pages&slug=' . $k . '"' . ($k === $slug ? ' class="on"' : '') . '>' . e(web_page($k)['title']) . '</a>';
+    foreach (['about', 'history', 'admission'] as $k) echo '<a href="?p=pages&slug=' . $k . '"' . ($k === $slug ? ' class="on"' : '') . '>' . e(web_page($k)['title']) . '</a>';
     echo '</div><form method="post" enctype="multipart/form-data" class="panel form">' . csrf_field() . '<input type="hidden" name="act" value="page_save"><input type="hidden" name="slug" value="' . e($slug) . '">
       <label class="full">পাতার নাম<input name="title" value="' . e($pg['title']) . '"></label>
       <label class="full">লেখা (একটি খালি লাইন দিলে নতুন অনুচ্ছেদ)<textarea name="body" rows="16">' . e($pg['body']) . '</textarea></label>
@@ -293,8 +304,22 @@ case 'pages':
       '<div class="full"><button class="btn">✔ সেভ করুন</button> <a class="btn ghost" target="_blank" href="../about.php?p=' . e($slug) . '">👁 দেখুন</a></div></form>';
     break;
 
+case 'bani':
+    $pg = web_page('principal'); $pi = principal_info();
+    echo '<h1>অধ্যক্ষের বাণী</h1><p class="mut">এখানে যা লিখবেন তা ওয়েবসাইটের "পরিচিতি" পাতায় দেখাবে, আর হোম পেজের ডান পাশে ছবিসহ অধ্যক্ষের প্যানেল থাকবে।</p>
+      <form method="post" enctype="multipart/form-data" class="panel form bani-form">' . csrf_field() . '<input type="hidden" name="act" value="bani_save">
+      <div class="bani-ph"><img src="' . e($pi['photo'] ?: '') . '" alt="" onerror="this.style.visibility=\'hidden\'"><label>নতুন ছবি<input type="file" name="photo" accept="image/*"></label>' . ($pg['photo'] ? '<label class="ck"><input type="checkbox" name="nophoto"> আপলোড করা ছবি মুছুন</label>' : '') . '</div>
+      <div class="bani-f">
+        <label>অধ্যক্ষের নাম<input name="pr_name" value="' . e((string)wget('pr_name', '')) . '" placeholder="' . e($pi['name']) . '"></label>
+        <label>পদবি<input name="pr_des" value="' . e((string)wget('pr_des', '')) . '" placeholder="' . e($pi['des']) . '"></label>
+        <label class="full">শিরোনাম<input name="title" value="' . e($pg['title']) . '"></label>
+        <label class="full">বাণী (একটি খালি লাইন দিলে নতুন অনুচ্ছেদ)<textarea name="body" rows="14" required>' . e($pg['body']) . '</textarea></label>
+        <div class="full"><button class="btn">✔ সেভ করুন</button> <a class="btn ghost" target="_blank" href="../about.php#bani">👁 ওয়েবসাইটে দেখুন</a></div>
+      </div></form>';
+    break;
+
 case 'settings':
-    echo '<h1>যোগাযোগ ও প্রতিষ্ঠানের তথ্য</h1><p class="mut">খালি রাখলে সফটওয়্যারের সেটিংস (প্যাড/কার্ড) থেকে নেওয়া তথ্য দেখাবে।</p><form method="post" class="panel form">' . csrf_field() . '<input type="hidden" name="act" value="settings">';
+    echo '<h1>যোগাযোগ ও প্রতিষ্ঠানের তথ্য</h1><p class="mut">খালি রাখলে সফটওয়্যারের সেটিংস (প্যাড/কার্ড) থেকে নেওয়া তথ্য দেখাবে। অধ্যক্ষের বাণী ও ছবি বদলাতে <a href="?p=bani">🕌 অধ্যক্ষের বাণী</a> পাতায় যান।</p><form method="post" class="panel form">' . csrf_field() . '<input type="hidden" name="act" value="settings">';
     foreach (SITE_FIELDS as $k => $label) {
         $v = (string)wget('site_' . $k, '');
         echo in_array($k, ['ticker', 'footer', 'map'], true) ? '<label class="full">' . e($label) . '<input name="' . $k . '" value="' . e($v) . '" placeholder="' . e($s[$k]) . '"></label>'

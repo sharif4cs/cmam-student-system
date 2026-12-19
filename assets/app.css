@@ -619,3 +619,12 @@ html{scrollbar-gutter:auto;overflow-y:scroll}
 /* 19j profile print shortcuts */
 .prof-q div{display:flex;flex-wrap:wrap;gap:8px}
 .prof-q .btn{flex:1 1 0;justify-content:center;padding:10px 12px}
+
+/* 19k admit pick */
+.adm-pick{display:grid;gap:8px;margin:8px 0 14px}
+.adm-o{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+.adm-o b{display:block}
+.adm-o small{color:var(--mut);font-size:13px}
+.adm-o.ok:has(input:checked){border-color:var(--leaf);background:var(--leafT)}
+.adm-o.np,.adm-o.over{opacity:.6;cursor:not-allowed;background:#F6F7F6}
+.adm-o.over small{color:var(--red)}

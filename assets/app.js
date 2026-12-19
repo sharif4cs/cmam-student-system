@@ -635,18 +635,28 @@
   function bindServices(box, s, done) { box.querySelectorAll('[data-svc]').forEach(function (b) { b.onclick = function () { runService(b.dataset.svc, s, done); }; }); }
   /* marksheet of one student; merit position is worked out against the whole class */
   function admitCtx() { return Object.assign(dashCtx(), { subjectsFor: subjectsFor, padHead: padHead, CERT_CSS: CERT_CSS, runPrint: runPrint, hiresUrl: printUrl, progressBox: progressBox, modal: modal, toast: toast, isAdmin: isAdmin }); }
+  /* admit for one student: every exam shown; printable only after its routine is saved and until the last exam date */
   function pickAdmit(s) {
     if (!window.CMAdmit || !CMAdmit.printOne) return toast('এডমিট কার্ড অংশ লোড হয়নি');
-    (S.examCfg ? Promise.resolve(S.examCfg) : api('exam_cfg')).then(function (cfg) {
+    api('exam_cfg').then(function (cfg) {
       S.examCfg = cfg;
-      var exams = String(S.settings.exams || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
-      var ready = exams.filter(function (e) { var r = ((cfg.routines || {})[e] || {})[s['class']]; return r && r.length; });
-      if (!ready.length) return toast('“পরীক্ষা” পেজে ' + (s['class'] || 'এই') + ' শ্রেণির কোনো পরীক্ষার রুটিন সেভ করা নেই', 4500);
-      var bg = modal('<h2>এডমিট কার্ড — ' + esc(s.name_bn || '') + '</h2><b>পরীক্ষা</b><div class="opt-row">' + ready.map(function (e, i) { return '<label><input type="radio" name="ax" value="' + esc(e) + '"' + (i === ready.length - 1 ? ' checked' : '') + '> ' + esc(e) + '</label>'; }).join('') + '</div>' +
-        '<b>ভাষা</b><div class="opt-row"><label><input type="radio" name="al" value="bn" checked> বাংলা</label><label><input type="radio" name="al" value="en"> English</label></div>' +
-        '<div class="foot"><button class="btn" data-x="no">বাতিল</button><button class="btn gold" data-x="go">' + ic('print') + 'প্রিন্ট</button></div>');
+      var exams = String(S.settings.exams || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean), today = todayStr(), first = '';
+      var st = exams.map(function (e) {
+        var r = ((cfg.routines || {})[e] || {})[s['class']] || [], ds = r.map(function (x) { return x.date || ''; }).filter(Boolean).sort();
+        var last = ds[ds.length - 1] || '';
+        var k = !r.length ? 'np' : (last && last < today) ? 'over' : 'ok';
+        if (k === 'ok' && !first) first = e;
+        return { e: e, k: k, last: last };
+      });
+      var bg = modal('<h2>এডমিট কার্ড — ' + esc(s.name_bn || '') + '</h2><b>পরীক্ষা</b><div class="adm-pick">' + st.map(function (x) {
+        var note = x.k === 'np' ? 'এডমিট প্রকাশিত হয়নি' : x.k === 'over' ? 'পরীক্ষা শেষ, এডমিট আর পাওয়া যাবে না' : (x.last ? 'শেষ পরীক্ষা ' + bnDate(new Date(x.last + 'T00:00:00')) : 'প্রিন্ট করা যাবে');
+        return '<label class="adm-o ' + x.k + '"><input type="radio" name="ax" value="' + esc(x.e) + '"' + (x.k !== 'ok' ? ' disabled' : '') + (x.e === first ? ' checked' : '') + '><span><b>' + esc(x.e) + '</b><small>' + note + '</small></span></label>';
+      }).join('') + '</div>' +
+        (first ? '<b>ভাষা</b><div class="opt-row"><label><input type="radio" name="al" value="bn" checked> বাংলা</label><label><input type="radio" name="al" value="en"> English</label></div>' : '<p class="help">এখন কোনো পরীক্ষার এডমিট প্রিন্ট করার সময় নয়। “পরীক্ষা” পাতায় রুটিন সেভ করলে এডমিট প্রকাশিত হবে।</p>') +
+        '<div class="foot"><button class="btn" data-x="no">বন্ধ</button>' + (first ? '<button class="btn gold" data-x="go">' + ic('print') + 'প্রিন্ট</button>' : '') + '</div>');
       bg.querySelector('[data-x=no]').onclick = function () { bg.remove(); };
-      bg.querySelector('[data-x=go]').onclick = function () { var e = bg.querySelector('[name=ax]:checked').value, en = bg.querySelector('[name=al]:checked').value === 'en'; bg.remove(); CMAdmit.printOne(admitCtx(), s, e, en); };
+      var go = bg.querySelector('[data-x=go]');
+      if (go) go.onclick = function () { var c = bg.querySelector('[name=ax]:checked'); if (!c) return; var en = bg.querySelector('[name=al]:checked').value === 'en'; bg.remove(); CMAdmit.printOne(admitCtx(), s, c.value, en); };
     });
   }
   function printOneMarksheet(s, exam, session) {

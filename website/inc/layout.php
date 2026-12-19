@@ -24,8 +24,8 @@ function page_head($title, $active = '') {
 <title><?= e($full) ?></title>
 <meta name="description" content="<?= e($s['site_name'] . ' - ' . $s['address']) ?>">
 <link rel="icon" href="<?= $b ?>img.php?logo=1">
-<link rel="stylesheet" href="<?= $b ?>assets/fonts.css?v=1">
-<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219d">
+<link rel="stylesheet" href="<?= $b ?>assets/fonts.css?v=2">
+<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219f">
 </head>
 <body>
 <div class="topbar"><div class="wrap">

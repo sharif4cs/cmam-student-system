@@ -203,7 +203,7 @@ $MENU = ['dash' => '🏠 ড্যাশবোর্ড', 'notices' => '📢 ন
 <meta name="robots" content="noindex">
 <title>ওয়েবসাইট অ্যাডমিন | <?= e($s['site_name']) ?></title>
 <link rel="icon" href="../img.php?logo=1">
-<link rel="stylesheet" href="../assets/fonts.css?v=1">
+<link rel="stylesheet" href="../assets/fonts.css?v=2">
 <link rel="stylesheet" href="../assets/admin.css?v=20261219b">
 </head><body>
 <?php if (!me()): ?>

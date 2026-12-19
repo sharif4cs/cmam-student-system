@@ -35,7 +35,32 @@ const PRINCIPAL_BANI = <<<'TXT'
 
 মহান আল্লাহ আমাদের এই মহৎ প্রচেষ্টা কবুল করুন এবং সকল শিক্ষার্থীকে সুশিক্ষিত, আদর্শবান ও দেশপ্রেমিক মানুষ হিসেবে গড়ে ওঠার তাওফিক দান করুন। আমিন।
 TXT;
-const WEB_SCHEMA_VER = '2026121903';
+const ABOUT_TEXT = <<<'TXT'
+## আমাদের কথা
+চৌমুহনী মাহমুদিয়া আলিম মাদ্রাসা ভোলা জেলার চরফ্যাশন উপজেলার আহাম্মদপুরে অবস্থিত একটি ঐতিহ্যবাহী দ্বীনি শিক্ষা প্রতিষ্ঠান। ১৯৭৫ খ্রিষ্টাব্দে প্রতিষ্ঠার পর থেকে এই মাদ্রাসা কুরআন-সুন্নাহর আলোয় আলোকিত, নৈতিকতাসম্পন্ন ও আধুনিক জ্ঞানে দক্ষ মানুষ গড়ার কাজ করে যাচ্ছে।
+
+প্রতিষ্ঠানটি বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ডের অধীনে পরিচালিত। দ্বীনি শিক্ষার পাশাপাশি বাংলা, ইংরেজি, গণিত, বিজ্ঞান, তথ্যপ্রযুক্তি ও কারিগরি শিক্ষার সমন্বয়ে এখানে শিক্ষার্থীদের যুগোপযোগী করে গড়ে তোলা হয়। এলাকার হাজারো শিক্ষার্থী এই প্রতিষ্ঠান থেকে শিক্ষা গ্রহণ করে দেশ ও সমাজের বিভিন্ন ক্ষেত্রে অবদান রাখছেন।
+
+## শিক্ষা স্তর
+- ইবতেদায়ী: ১ম থেকে ৫ম শ্রেণি
+- দাখিল: ৬ষ্ঠ থেকে ১০ম শ্রেণি
+- আলিম: একাদশ ও দ্বাদশ শ্রেণি
+- কারিগরি ট্রেড: কম্পিউটার ও তথ্যপ্রযুক্তি, খাদ্য প্রক্রিয়াজাতকরণ ও সংরক্ষণ
+
+## লক্ষ্য ও উদ্দেশ্য
+- কুরআন, হাদিস, ফিকহ ও আরবি ভাষায় বিশুদ্ধ জ্ঞান প্রদান
+- শিক্ষার্থীদের চরিত্রবান, সৎ ও দায়িত্বশীল নাগরিক হিসেবে গড়ে তোলা
+- আধুনিক বিজ্ঞান ও তথ্যপ্রযুক্তিতে দক্ষ করে কর্মমুখী শিক্ষা নিশ্চিত করা
+- দেশপ্রেম, শৃঙ্খলা ও মানবিক মূল্যবোধের চর্চা
+
+## আমাদের বৈশিষ্ট্য
+- অভিজ্ঞ ও নিবেদিতপ্রাণ শিক্ষকমণ্ডলী
+- কম্পিউটার ও বিজ্ঞানাগারে হাতে-কলমে শিক্ষা
+- নিয়মিত পাঠদান, পরীক্ষা ও ফলাফল মূল্যায়ন
+- শিক্ষার্থীর ডিজিটাল পরিচয়পত্র এবং অনলাইনে তথ্য, প্রত্যয়নপত্র ও প্রবেশপত্র যাচাই
+- অভিভাবকদের সাথে নিয়মিত যোগাযোগ
+TXT;
+const WEB_SCHEMA_VER = '2026121904';
 function web_now() { return date('Y-m-d H:i:s'); }
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function bn($s) { return strtr((string)$s, ['0'=>'০','1'=>'১','2'=>'২','3'=>'৩','4'=>'৪','5'=>'৫','6'=>'৬','7'=>'৭','8'=>'৮','9'=>'৯']); }
@@ -44,11 +69,27 @@ function bn_date($d) {
     $m = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
     return bn(date('j', $t)) . ' ' . $m[(int)date('n', $t) - 1] . ' ' . bn(date('Y', $t));
 }
-function paras($s) {   // plain text -> paragraphs (no HTML from the editor is ever printed)
+function paras($s) {   // plain text -> HTML: blank line = paragraph, "## " = heading, "- " lines = list (no HTML from the editor is ever printed)
     $out = '';
-    foreach (preg_split("/\R{2,}/", trim((string)$s)) as $p) if (trim($p) !== '') $out .= '<p>' . nl2br(e(trim($p))) . '</p>';
+    foreach (preg_split("/\R{2,}/u", trim((string)$s)) as $p) {
+        $p = trim($p); if ($p === '') continue;
+        $lines = preg_split("/\R/u", $p); $buf = []; $list = [];
+        $flush = function () use (&$buf, &$list, &$out) {
+            if ($buf) { $out .= '<p>' . implode('<br>', array_map('e', $buf)) . '</p>'; $buf = []; }
+            if ($list) { $out .= '<ul class="ticks">' . implode('', array_map(fn($x) => '<li>' . e($x) . '</li>', $list)) . '</ul>'; $list = []; }
+        };
+        foreach ($lines as $l) {
+            $l = trim($l);
+            if (strpos($l, '## ') === 0) { $flush(); $out .= '<h3 class="sub">' . e(substr($l, 3)) . '</h3>'; }
+            elseif (preg_match('/^[-•]\s+(.*)$/u', $l, $m)) { if ($buf) { $t = $list; $list = []; $flush(); $list = $t; } $list[] = $m[1]; }
+            else { if ($list) { $t = $buf; $buf = []; $flush(); $buf = $t; } $buf[] = $l; }
+        }
+        $flush();
+    }
     return $out;
 }
+/* text for short previews: drops the "## " and "- " marks */
+function plain($s) { return trim(preg_replace(['/^##\s+.*$/mu', '/^[-•]\s+/mu', '/\s+/u'], ['', '', ' '], (string)$s)); }
 function client_ip() { return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45); }
 
 function web_db() {
@@ -109,6 +150,8 @@ function web_ensure_schema($pdo) {
     try {
         $pdo->prepare("UPDATE teachers SET designation='অধ্যক্ষ', name_bn='আবুল খায়ের মোঃ মফিজুল ইসলাম' WHERE designation='সুপার' AND name_bn LIKE ?")->execute(['%মফিজুল ইসলাম%']);
     } catch (Throwable $e) { }
+    // 2026121904: institution introduction (only replaces the first placeholder text)
+    $pdo->prepare("UPDATE web_pages SET body=?, updated_at=? WHERE slug='about' AND body LIKE ?")->execute([ABOUT_TEXT, web_now(), '%এই লেখাটি ওয়েবসাইট অ্যাডমিন থেকে বদলানো যাবে%']);
     wset('schema_ver', WEB_SCHEMA_VER, $pdo);
 }
 function wget($k, $default = null) {
@@ -124,7 +167,7 @@ function wset($k, $v, $pdo = null) {
 /* site texts: website admin value, else the app's card/pad settings */
 const SITE_FIELDS = [
     'site_name' => 'প্রতিষ্ঠানের নাম', 'site_name_en' => 'Name (English)', 'tagline' => 'স্লোগান', 'estd' => 'স্থাপিত',
-    'eiin' => 'EIIN', 'code' => 'মাদ্রাসা কোড', 'address' => 'ঠিকানা', 'phone' => 'মোবাইল', 'email' => 'ইমেইল',
+    'eiin' => 'EIIN', 'code' => 'মাদ্রাসা কোড', 'board' => 'শিক্ষা বোর্ড', 'level' => 'স্তর', 'address' => 'ঠিকানা', 'phone' => 'মোবাইল', 'email' => 'ইমেইল',
     'facebook' => 'ফেসবুক পেজের লিংক', 'map' => 'গুগল ম্যাপ এমবেড লিংক (https://www.google.com/maps/embed?...)',
     'ticker' => 'চলমান লেখা (খালি থাকলে নতুন নোটিশের শিরোনাম চলবে)', 'footer' => 'ফুটারের লেখা',
 ];
@@ -134,7 +177,7 @@ function site() {
     $c = card_settings();
     $d = [
         'site_name' => trim(($c['name1'] ?? '') . ' ' . ($c['name2'] ?? '')), 'site_name_en' => $c['pad_name_en'] ?? '',
-        'tagline' => $c['slogan'] ?? '', 'estd' => $c['pad_estd'] ?? '', 'eiin' => '101380', 'code' => '১৬৯১২',
+        'tagline' => $c['slogan'] ?? '', 'estd' => $c['pad_estd'] ?? '', 'eiin' => '101380', 'code' => '১৬৯১২', 'board' => 'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড', 'level' => 'ইবতেদায়ী, দাখিল ও আলিম',
         'address' => $c['address'] ?? '', 'phone' => $c['phone'] ?? '', 'email' => $c['email'] ?? '',
         'facebook' => '', 'map' => '', 'ticker' => '', 'footer' => '',
     ];

@@ -13,6 +13,16 @@ page_head($pg['title'], $slug === 'admission' ? 'admission' : 'about');
   </aside>
   <article class="card prose">
     <h1 class="h"><?= e($pg['title']) ?></h1>
+    <?php if ($slug === 'about'): $si = site(); ?>
+    <div class="facts">
+      <div><span>স্থাপিত</span><b><?= e(bn(preg_replace('/\D/', '', en_digits($si['estd'])) ?: $si['estd'])) ?></b></div>
+      <div><span>EIIN</span><b><?= e(bn($si['eiin'])) ?></b></div>
+      <div><span>মাদ্রাসা কোড</span><b><?= e(bn($si['code'])) ?></b></div>
+      <div><span>স্তর</span><b><?= e($si['level']) ?></b></div>
+      <div class="w2"><span>শিক্ষা বোর্ড</span><b><?= e($si['board']) ?></b></div>
+      <div class="w2"><span>ঠিকানা</span><b><?= e($si['address']) ?></b></div>
+    </div>
+    <?php endif; ?>
     <?php if ($pg['photo']): ?><img class="pg-photo" src="<?= e(upload_url($pg['photo'])) ?>" alt=""><?php endif; ?>
     <?= paras($pg['body']) ?>
     <?php if ($slug === 'about'): $pi = principal_info(); ?>

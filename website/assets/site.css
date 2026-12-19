@@ -172,3 +172,45 @@ main>.wrap:first-child{margin-top:22px}
 .pr-des{margin-top:10px;color:var(--g2);font-weight:700}
 .pr-card small{margin-bottom:14px}
 .pr-card .btn{width:auto;min-width:76%;border-radius:30px}
+/* v4: about facts, headings, lists; home ayah, features, teacher strip */
+h3.sub{color:var(--g);font-size:19px;margin:22px 0 8px;padding-bottom:6px;border-bottom:2px solid #f0e6c8;display:inline-block}
+ul.ticks{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+ul.ticks li{position:relative;padding-left:28px}
+ul.ticks li:before{content:"✓";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:#e6f3ec;color:var(--g2);font-size:12px;font-weight:800;display:grid;place-items:center}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 18px}
+.facts div{background:linear-gradient(160deg,#f5faf7,#eef5f1);border:1px solid #dfeae4;border-radius:12px;padding:10px 12px}
+.facts .w2{grid-column:span 2}
+.facts span{display:block;font-size:12.5px;color:var(--mut)}.facts b{color:var(--g);font-size:15.5px}
+.ayah{margin:8px 0 30px;background:linear-gradient(120deg,#0b3325,#14523d);color:#fff;text-align:center;padding:34px 0;position:relative;overflow:hidden}
+.ayah:before{content:"";position:absolute;inset:0;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23D9B451' stroke-width='1.2'%3E%3Cpath d='M40 4l10 26 26 10-26 10-10 26-10-26L4 40l26-10z'/%3E%3Ccircle cx='40' cy='40' r='12'/%3E%3C/g%3E%3C/svg%3E")}
+.ayah .wrap{position:relative}
+.ayah .ar{font:700 36px/1.7 Amiri,"Traditional Arabic",serif;color:var(--gold);direction:rtl}
+.ayah p{font-size:20px;margin:4px 0}.ayah span{color:#bfd6ca;font-size:14px}
+.sec-t{text-align:center;margin:6px 0 18px;font-size:24px;color:var(--g)}
+.sec-t span{position:relative;padding:0 18px}
+.sec-t span:before,.sec-t span:after{content:"";position:absolute;top:50%;width:50px;height:2px;background:var(--gold)}
+.sec-t span:before{right:100%}.sec-t span:after{left:100%}
+.feats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:30px}
+.feats div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 20px;text-align:center;transition:transform .2s,box-shadow .2s}
+.feats div:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(14,59,44,.1)}
+.feats i{font-style:normal;font-size:30px;width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:radial-gradient(circle,#fff6dc,#f1e1ad);box-shadow:0 0 0 6px #fbf5e3}
+.feats b{display:block;font-size:17.5px;color:var(--g);margin-bottom:4px}.feats p{margin:0;color:var(--mut);font-size:14.5px;line-height:1.65}
+.tstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tstrip a{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 12px;text-align:center;color:var(--ink);display:flex;flex-direction:column;align-items:center}
+.tstrip a:hover{text-decoration:none;box-shadow:0 12px 26px rgba(14,59,44,.1)}
+.tph{width:88px;height:88px;border-radius:50%;overflow:hidden;border:3px solid var(--gold);margin-bottom:10px;background:linear-gradient(140deg,#14523d,#0b3325);display:grid;place-items:center}
+.tph img{width:100%;height:100%;object-fit:cover;object-position:top}.tph em{font-style:normal;color:var(--gold);font-size:34px;font-weight:700}
+.tstrip b{font-size:15px;line-height:1.4}.tstrip small{color:var(--g2);font-weight:600;font-size:13px}
+.center{text-align:center;margin:18px 0 26px}
+.btn.line-g{background:#fff;color:var(--g);border:1.5px solid var(--g)}.btn.line-g:hover{background:var(--g);color:#fff}
+@media (max-width:860px){.facts{grid-template-columns:1fr 1fr}.feats,.tstrip{grid-template-columns:1fr 1fr}.ayah .ar{font-size:26px}.ayah p{font-size:17px}}
+/* teachers page: head alone, 4 per row, all staff in one row */
+.head-row{display:flex;justify-content:center;margin-bottom:10px}
+.head-card{width:340px;padding:26px 20px;background:linear-gradient(180deg,#0E3B2C 0,#14523d 140px,#fff 140px)}
+.head-card .arch{width:200px;height:250px;padding:5px;margin:0 0 -18px;background:linear-gradient(160deg,#f7e3a0,#b8902f 45%,#f3d98a 70%,#a87f26);border-radius:100px 100px 14px 14px;box-shadow:0 16px 34px rgba(0,0,0,.28)}
+.head-card .pr-rib{margin-bottom:6px}
+.people.p4{grid-template-columns:repeat(4,1fr)}
+.people.staff-row{grid-template-columns:repeat(var(--n),1fr);gap:10px}
+.person.sm{padding:14px 8px}.person.sm .ph{width:78px;height:92px;font-size:30px}.person.sm b{font-size:14px;line-height:1.35}.person.sm i{font-size:11.5px}.person.sm .des{font-size:12.5px}.person.sm .mut{display:none}
+main .sec-t{margin-top:26px}
+@media (max-width:860px){.people.p4{grid-template-columns:1fr 1fr}.people.staff-row{grid-template-columns:repeat(3,1fr)}}

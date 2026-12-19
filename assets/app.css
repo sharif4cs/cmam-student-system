@@ -615,3 +615,7 @@ html{scrollbar-gutter:auto;overflow-y:scroll}
 .act-tabs{margin-bottom:10px}
 .act-tabs .stat{font-size:15px;padding:8px 16px}
 .left-help{margin:4px 0 10px;color:var(--mut)}
+
+/* 19j profile print shortcuts */
+.prof-q div{display:flex;flex-wrap:wrap;gap:8px}
+.prof-q .btn{flex:1 1 0;justify-content:center;padding:10px 12px}

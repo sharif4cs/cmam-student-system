@@ -700,6 +700,7 @@
         row('পিতা', s.father) + row('মাতা', s.mother) + row('রোল', s.roll) + row('মোবাইল', s.mobile) + row('জন্ম তারিখ', s.dob ? toBn(s.dob) : '') +
         (addr ? '<div class="full"><dt>ঠিকানা</dt><dd>' + esc(addr) + '</dd></div>' : '') +
         (s.needs_check == 1 ? '' : row('মন্তব্য', s.remarks)) + '</dl></section>' +
+      '<section class="prof-q"><h4>এই শিক্ষার্থীর প্রিন্ট</h4><div><button class="btn" type="button" data-q="cert">' + ic('verify') + 'প্রত্যয়ন</button><button class="btn" type="button" data-q="ms">' + ic('grade') + 'রেজাল্ট</button><button class="btn" type="button" data-q="admit">' + ic('doc') + 'এডমিট</button></div></section>' +
       '<section id="pf-res" hidden></section>' +
       (s.reg_photo && s.needs_check == 1 ? '<section><h4>রেজিস্ট্রেশন কার্ডের ছবি</h4><div class="prof-cmp"><figure><img src="uploads/reg/' + encodeURIComponent(s.reg_photo) + '" alt=""><figcaption>রেজি কার্ড</figcaption></figure>' +
         (s.photo ? '<figure><img src="' + photoUrl(s) + '" alt=""><figcaption>বর্তমান</figcaption></figure>' : '') + '</div></section>' : '') +
@@ -716,6 +717,7 @@
       }, function () { okB.disabled = false; });
     };
     el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { var k = b.dataset.p; el.remove(); if (k === 'edit') openEdit(s); }; });
+    el.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { var k = b.dataset.q; if (k === 'cert') { el.remove(); openCertificate(s); } else if (k === 'ms') pickMarksheet(s); else pickAdmit(s); }; });
     api('student_profile&id=' + s.id).then(function (j) {
       if (!document.body.contains(el)) return;
       var a = j.att || {};

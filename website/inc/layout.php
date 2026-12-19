@@ -24,7 +24,7 @@ function page_head($title, $active = '') {
 <meta name="description" content="<?= e($s['site_name'] . ' - ' . $s['address']) ?>">
 <link rel="icon" href="<?= $b ?>img.php?logo=1">
 <link rel="stylesheet" href="<?= $b ?>assets/fonts.css?v=1">
-<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219b">
+<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219c">
 </head>
 <body>
 <div class="topbar"><div class="wrap">
@@ -63,3 +63,26 @@ function page_foot() {
 <?php
 }
 function safe_url($u) { return preg_match('~^https?://~i', (string)$u) ? $u : ''; }
+
+/* head of the institution: photo from the website admin (অধ্যক্ষের বাণী page), else the teacher list (অধ্যক্ষ / সুপার) */
+function principal_info() {
+    $pr = web_page('principal');
+    $head = null;
+    try {
+        foreach (web_db()->query("SELECT id, name_bn, designation, photo FROM teachers WHERE COALESCE(active,1)=1 ORDER BY COALESCE(sort_order,9999), id")->fetchAll() as $t)
+            if (preg_match('/^(অধ্যক্ষ|সুপার|সুপারিনটেনডেন্ট|প্রিন্সিপাল|ভারপ্রাপ্ত অধ্যক্ষ|ভারপ্রাপ্ত সুপার)/u', trim((string)$t['designation']))) { $head = $t; break; }
+    } catch (Throwable $e) { }
+    return [
+        'photo' => $pr['photo'] ? upload_url($pr['photo']) : ($head && $head['photo'] ? photo_link('t', $head['id']) : ''),
+        'name' => $head['name_bn'] ?? '',
+        'des' => $head ? ($head['designation'] ?: site()['principal']) : site()['principal'],
+        'title' => $pr['title'], 'body' => $pr['body'],
+    ];
+}
+function principal_card($link = true) {
+    $p = principal_info();
+    $b = wbase();
+    return '<aside class="card pr-card"><div class="arch">' . ($p['photo'] ? '<img src="' . e($p['photo']) . '" alt="' . e($p['name']) . '">' : '<span class="noph">ছবি</span>') . '</div>' .
+        '<b>' . e($p['name'] ?: $p['des']) . '</b><span>' . e($p['des']) . '</span><small>' . e(site()['site_name']) . '</small>' .
+        ($link ? '<a class="btn gold" href="' . $b . 'about.php#bani">' . e($p['title']) . ' পড়ুন</a>' : '') . '</aside>';
+}

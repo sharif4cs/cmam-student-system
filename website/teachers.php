@@ -5,10 +5,11 @@ try {
     $rows = web_db()->query("SELECT id, name_bn, name_en, designation, subject, photo, staff_type, joining_date FROM teachers
         WHERE COALESCE(active,1)=1 AND COALESCE(web_show,'')<>'0' ORDER BY COALESCE(sort_order,9999), id")->fetchAll();
 } catch (Throwable $e) { }
-$head = null; $teach = []; $staff = [];
+$head = null; $teach = []; $lab = []; $staff = [];
 foreach ($rows as $t) {
     if (!$head && $t['staff_type'] !== 'কর্মচারী' && preg_match('/^(অধ্যক্ষ|সুপার|প্রিন্সিপাল|ভারপ্রাপ্ত অধ্যক্ষ)/u', trim((string)$t['designation']))) { $head = $t; continue; }
-    if ($t['staff_type'] === 'কর্মচারী') $staff[] = $t; else $teach[] = $t;
+    if (mb_strpos((string)$t['designation'], 'ল্যাব') !== false) $lab[] = $t;   // lab assistants: own row between teachers and staff
+    elseif ($t['staff_type'] === 'কর্মচারী') $staff[] = $t; else $teach[] = $t;
 }
 $pi = principal_info();
 function person($t, $cls = '') {
@@ -34,6 +35,10 @@ page_head('শিক্ষকমণ্ডলী', 'teachers');
 <?php if ($teach): ?>
   <h2 class="sec-t"><span>শিক্ষকমণ্ডলী</span></h2>
   <div class="people p4"><?php foreach ($teach as $t) echo person($t); ?></div>
+<?php endif; ?>
+<?php if ($lab): ?>
+  <h2 class="sec-t"><span>ল্যাব ও কারিগরি সহায়ক</span></h2>
+  <div class="people staff-row lab-row" style="--n:<?= max(4, count($lab)) ?>"><?php foreach ($lab as $t) echo person($t, ' sm'); ?></div>
 <?php endif; ?>
 <?php if ($staff): ?>
   <h2 class="sec-t"><span>কর্মচারীবৃন্দ</span></h2>

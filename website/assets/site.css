@@ -157,3 +157,18 @@ main>.wrap:first-child{margin-top:22px}
 .about-side{position:sticky;top:70px}
 .bani{margin-top:28px;padding-top:22px;border-top:1px dashed var(--line)}
 @media (max-width:860px){.home2,.page2.page3{grid-template-columns:1fr}.home-main .services{grid-template-columns:1fr 1fr}.about-side{position:static}}
+/* principal panel v2 */
+.pr-card{padding:0 0 22px;background:#fff;border:0;box-shadow:0 18px 40px rgba(14,59,44,.16)}
+.pr-card:before{height:150px;opacity:.13}
+.pr-card:after{content:"";position:absolute;left:0;right:0;top:0;height:150px;background:linear-gradient(160deg,#0E3B2C,#14523d 60%,#0b3325);z-index:-1}
+.pr-card{isolation:isolate}
+.pr-top{position:relative;margin:16px 0 14px;color:var(--gold);font-weight:700;letter-spacing:2px;font-size:13px;text-transform:uppercase}
+.pr-top:before,.pr-top:after{content:"";display:inline-block;width:26px;height:1px;background:var(--gold);vertical-align:middle;margin:0 10px;opacity:.7}
+.pr-card .arch{width:206px;height:258px;padding:5px;margin:0 0 -18px;background:linear-gradient(160deg,#f7e3a0,#b8902f 45%,#f3d98a 70%,#a87f26);border-radius:103px 103px 14px 14px;box-shadow:0 16px 34px rgba(0,0,0,.28)}
+.arch-in{width:100%;height:100%;border-radius:98px 98px 10px 10px;padding:4px;background:#fff}
+.arch-in img,.arch-in .noph{width:100%;height:100%;object-fit:cover;object-position:center top;border-radius:94px 94px 7px 7px;display:grid;place-items:center;background:#e9efe9;color:#9aa59f}
+.pr-rib{position:relative;z-index:1;background:linear-gradient(90deg,#c99c35,#ecd27f 50%,#c99c35);color:#1b2a20;padding:7px 18px;border-radius:8px;box-shadow:0 6px 14px rgba(185,140,40,.35);max-width:88%}
+.pr-rib b{font:800 16.5px/1.35 "Noto Serif Bengali","Hind Siliguri",serif;color:#1b2a20}
+.pr-des{margin-top:10px;color:var(--g2);font-weight:700}
+.pr-card small{margin-bottom:14px}
+.pr-card .btn{width:auto;min-width:76%;border-radius:30px}

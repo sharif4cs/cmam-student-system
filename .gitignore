@@ -11,3 +11,6 @@ uploads/assets/
 website/config.php
 website/uploads/*
 !website/uploads/.htaccess
+!website/uploads/pages/
+website/uploads/pages/*
+!website/uploads/pages/*principal_default.jpg

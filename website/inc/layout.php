@@ -24,7 +24,7 @@ function page_head($title, $active = '') {
 <meta name="description" content="<?= e($s['site_name'] . ' - ' . $s['address']) ?>">
 <link rel="icon" href="<?= $b ?>img.php?logo=1">
 <link rel="stylesheet" href="<?= $b ?>assets/fonts.css?v=1">
-<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219c">
+<link rel="stylesheet" href="<?= $b ?>assets/site.css?v=20261219d">
 </head>
 <body>
 <div class="topbar"><div class="wrap">
@@ -73,7 +73,7 @@ function principal_info() {
             if (preg_match('/^(অধ্যক্ষ|সুপার|সুপারিনটেনডেন্ট|প্রিন্সিপাল|ভারপ্রাপ্ত অধ্যক্ষ|ভারপ্রাপ্ত সুপার)/u', trim((string)$t['designation']))) { $head = $t; break; }
     } catch (Throwable $e) { }
     return [
-        'photo' => $pr['photo'] ? upload_url($pr['photo']) : ($head && $head['photo'] ? photo_link('t', $head['id']) : ''),
+        'photo' => $pr['photo'] ? upload_url($pr['photo']) : (is_file(WEB_DIR . '/uploads/pages/principal_default.jpg') ? upload_url('pages/principal_default.jpg') : ($head && $head['photo'] ? photo_link('t', $head['id']) : '')),
         'name' => $head['name_bn'] ?? '',
         'des' => $head ? ($head['designation'] ?: site()['principal']) : site()['principal'],
         'title' => $pr['title'], 'body' => $pr['body'],
@@ -82,7 +82,7 @@ function principal_info() {
 function principal_card($link = true) {
     $p = principal_info();
     $b = wbase();
-    return '<aside class="card pr-card"><div class="arch">' . ($p['photo'] ? '<img src="' . e($p['photo']) . '" alt="' . e($p['name']) . '">' : '<span class="noph">ছবি</span>') . '</div>' .
-        '<b>' . e($p['name'] ?: $p['des']) . '</b><span>' . e($p['des']) . '</span><small>' . e(site()['site_name']) . '</small>' .
+    return '<aside class="card pr-card"><div class="pr-top">প্রতিষ্ঠান প্রধান</div><div class="arch"><div class="arch-in">' . ($p['photo'] ? '<img src="' . e($p['photo']) . '" alt="' . e($p['name']) . '">' : '<span class="noph">ছবি</span>') . '</div></div>' .
+        '<div class="pr-rib"><b>' . e($p['name'] ?: $p['des']) . '</b></div><span class="pr-des">' . e($p['des']) . '</span><small>' . e(site()['site_name']) . '</small>' .
         ($link ? '<a class="btn gold" href="' . $b . 'about.php#bani">' . e($p['title']) . ' পড়ুন</a>' : '') . '</aside>';
 }

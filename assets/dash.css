@@ -103,3 +103,8 @@
 .d-mast-ct i{font-style:normal;color:var(--brass)}
 @media (max-width:760px){.d-mast{flex-direction:column;gap:14px;margin:0 16px;padding:22px 0 16px}.d-mast-logo{width:76px;height:76px}}
 @media print{.d-mast{display:none}}
+
+/* 19h F7: smaller hero */
+.d-hero{padding:22px 28px 22px 30px}
+.d-total b{font-size:58px}
+.d-hero-r{min-height:190px;padding-top:30px}

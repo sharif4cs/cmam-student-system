@@ -120,7 +120,7 @@
       '<button class="ex-big" id="ex-seat">' + X.ic('print') + '<span><b>আসন স্টিকার</b><small>বেঞ্চে লাগানোর জন্য, প্রতি পাতায় ১৪টি</small></span></button>' +
       '<button class="ex-big" id="ex-hall">' + X.ic('verify') + '<span><b>পরীক্ষার হলের হাজিরা শিট</b><small>প্রতিটি বিষয়ের স্বাক্ষরের ঘর</small></span></button>' +
       '<button class="ex-big" id="ex-notice">' + X.ic('cal') + '<span><b>রুটিন নোটিশ</b><small>নোটিশ বোর্ডের জন্য</small></span></button>' +
-      '<p class="help">প্রিন্টের আগে রুটিন সেভ করে নিন। প্রিন্ট ডায়ালগে Margins: None আর Background graphics চালু রাখুন।</p></section></div>' +
+      '<p class="help">প্রিন্টের আগে রুটিন সেভ করুন। প্রিন্ট উইন্ডো খুললে “More settings” চাপুন, Margins = None দিন, আর “Background graphics” এ টিক দিন।</p></section></div>' +
 
       (X.isAdmin() ? '<section class="panel"><div class="d-h"><h3>এডমিট কার্ডের নিয়মাবলি</h3></div><div class="form">' +
         '<label>শিক্ষাবর্ষ / পরীক্ষার সাল<input id="ex-year" value="' + esc(S.examCfg.year || '') + '"></label><span></span>' +

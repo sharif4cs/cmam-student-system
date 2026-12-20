@@ -628,3 +628,4 @@ html{scrollbar-gutter:auto;overflow-y:scroll}
 .adm-o.ok:has(input:checked){border-color:var(--leaf);background:var(--leafT)}
 .adm-o.np,.adm-o.over{opacity:.6;cursor:not-allowed;background:#F6F7F6}
 .adm-o.over small{color:var(--red)}
+.phead{position:relative}.web-btn{position:absolute;top:10px;right:32px;font-size:13px;padding:5px 12px;text-decoration:none;white-space:nowrap}@media print{.web-btn{display:none}}

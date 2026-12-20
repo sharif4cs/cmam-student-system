@@ -215,7 +215,7 @@
       sorted(R).map(function (r, i) { return '<tr><td>' + num(i + 1) + '</td><td>' + fmtDate(r.date, en, X) + '</td><td>' + dayOf(r.date, en) + '</td><td class="l">' + esc(bareName(r.subject)) + '</td><td>' + num(r.code || '') + '</td><td>' + timeRange(r, en, X) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
       (rules.length ? '<div class="adm-rules"><b>' + L.rules + '</b><ol>' + rules.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' : '') +
-      '<div class="adm-sign"><div><i></i>' + L.t + '</div><div>' + (st.signature ? '<img src="' + esc(st.signature) + '" alt="">' : '') + '<i></i>' + esc(L.p) + '</div></div>' +
+      '<div class="adm-sign"><div><i></i>' + L.t + '</div><div>' + (false && st.signature ? /* 20-12: no principal signature on documents */ '<img src="' + esc(st.signature) + '" alt="">' : '') + '<i></i>' + esc(L.p) + '</div></div>' +
       '</div>';
   }
   var ADM_CSS = '.adm{padding:9mm 14mm 9mm;display:flex;flex-direction:column}.adm .c-rule{margin:2.4mm 0 3mm}' +
@@ -291,7 +291,7 @@
       '<p style="font-size:12.5pt;margin:0 0 3mm">' + (en ? 'Class: ' : 'শ্রেণি: ') + esc(same.map(function (c) { return clsName(c, en); }).join(', ')) + '</p>' +
       '<table class="adm-rt"><thead><tr><th>' + (en ? 'SL' : 'ক্রম') + '</th><th>' + (en ? 'Date' : 'তারিখ') + '</th><th>' + (en ? 'Day' : 'বার') + '</th><th class="l">' + (en ? 'Subject' : 'বিষয়') + '</th><th>' + (en ? 'Code' : 'কোড') + '</th><th>' + (en ? 'Time' : 'সময়') + '</th></tr></thead><tbody>' +
       sorted(R).map(function (r, i) { return '<tr><td>' + num(i + 1) + '</td><td>' + fmtDate(r.date, en, X) + '</td><td>' + dayOf(r.date, en) + '</td><td class="l">' + esc(bareName(r.subject)) + '</td><td>' + num(r.code || '') + '</td><td>' + timeRange(r, en, X) + '</td></tr>'; }).join('') +
-      '</tbody></table><div class="adm-sign"><div></div><div>' + (st.signature ? '<img src="' + esc(st.signature) + '" alt="">' : '') + '<i></i>' + esc(en ? 'Principal' : (st.principal || 'অধ্যক্ষ')) + '</div></div></div>';
+      '</tbody></table><div class="adm-sign"><div></div><div>' + (false && st.signature ? /* 20-12: no principal signature on documents */ '<img src="' + esc(st.signature) + '" alt="">' : '') + '<i></i>' + esc(en ? 'Principal' : (st.principal || 'অধ্যক্ষ')) + '</div></div></div>';
     X.runPrint('@page{size:210mm 297mm;margin:0}' + X.CERT_CSS + ADM_CSS, html, imgsOf(html));
   }
 

@@ -15,6 +15,13 @@ function out($data, $code = 200) {
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
+/* 10 random letters/digits (no look-alikes such as O/0, I/1) for the website check of a certificate */
+function verify_code_new() {
+    $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $c = '';
+    for ($i = 0; $i < 10; $i++) $c .= $abc[random_int(0, 31)];
+    return $c;
+}
 function cert_last_seq() {
     return (int)db()->query('SELECT COALESCE(MAX(seq),0) FROM certificates')->fetchColumn();
 }
@@ -209,8 +216,8 @@ try {
             // assign the next serial in print order and log it
             $in = body();
             $sid = (int)($in['id'] ?? 0);
-            if (!$sid || !get_student($sid)) out(['error' => 'শিক্ষার্থী পাওয়া যায়নি'], 400);
-            if (trim((string)($in['body'] ?? '')) === '') out(['error' => 'প্রত্যয়নের লেখা খালি'], 400);
+            // 20-12: print even when fields are blank; inactive (alumni) students allowed, so only the name is required
+            if (!$sid || trim((string)($in['name_bn'] ?? '')) === '') out(['error' => 'শিক্ষার্থী পাওয়া যায়নি'], 400);
             if (strpos((string)($in['memo_tpl'] ?? ''), '{n}') === false) $in['memo_tpl'] = (($in['lang'] ?? '') === 'en' ? card_settings()['cert_memo_tpl_en'] : card_settings()['cert_memo_tpl']) ?: 'CMAM/{year}/{n}';
             $pdo = db();
             counter_init('cert', 'SELECT COALESCE(MAX(seq),0) FROM certificates');
@@ -221,8 +228,9 @@ try {
             $num = str_pad((string)$seq, 3, '0', STR_PAD_LEFT);
             $tpl = (string)($in['memo_tpl'] ?? '');
             $memo = str_replace('{n}', (($in['lang'] ?? '') === 'en' || !preg_match('/[^\x00-\x7F]/', $tpl)) ? $num : bn_digits($num), $tpl);
-            $pdo->prepare('INSERT INTO certificates (seq, memo, kind, student_db_id, student_id, name_bn, class, issued_at, body) VALUES (?,?,?,?,?,?,?,?,?)')
-                ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '']);
+            $code = verify_code_new();
+            $pdo->prepare('INSERT INTO certificates (seq, memo, kind, student_db_id, student_id, name_bn, class, issued_at, body, verify_code) VALUES (?,?,?,?,?,?,?,?,?,?)')
+                ->execute([$seq, $memo, $in['kind'] ?? 'প্রত্যয়ন', (int)($in['id'] ?? 0), $in['student_id'] ?? '', $in['name_bn'] ?? '', $in['class'] ?? '', date('Y-m-d H:i:s'), $in['body'] ?? '', $code]);
             $cid = (int)$pdo->lastInsertId();
             $pdo->commit();
                 break;
@@ -233,7 +241,7 @@ try {
               }
             }
             log_action('cert', trim(($in['student_id'] ?? '') . ' ' . ($in['name_bn'] ?? '')), 'প্রত্যয়ন প্রিন্ট: ' . $memo);
-            out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid]);
+            out(['seq' => $seq, 'memo' => $memo, 'cid' => $cid, 'code' => $code]);
 
         case 'dup_list':
             out(['items' => dup_list()]);

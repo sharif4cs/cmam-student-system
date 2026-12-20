@@ -35,7 +35,7 @@ function db() {
     return $pdo;
 }
 
-const SCHEMA_VER = '2026121802';
+const SCHEMA_VER = '2026121901';
 function schema_ok() { return !empty($GLOBALS['CMAM_SCHEMA_OK']); }
 /* Bangla digits -> English digits */
 function en_digits($s) { return strtr((string)$s, ['০'=>'0','১'=>'1','২'=>'2','৩'=>'3','৪'=>'4','৫'=>'5','৬'=>'6','৭'=>'7','৮'=>'8','৯'=>'9']); }
@@ -68,6 +68,11 @@ function ensure_schema($pdo) {
         id $pk, seq INT, memo $txt, kind $txt, student_db_id INT, student_id $txt, name_bn $txt, class $txt,
         issued_at $txt, body $big
     )$tail");
+    // website verification code printed as QR on each certificate
+    $cc = [];
+    if ($mysql) { foreach ($pdo->query('SHOW COLUMNS FROM certificates') as $c) $cc[] = $c['Field']; }
+    else { foreach ($pdo->query('PRAGMA table_info(certificates)') as $c) $cc[] = $c['name']; }
+    if (!in_array('verify_code', $cc, true)) $pdo->exec("ALTER TABLE certificates ADD COLUMN verify_code $txt");
     // columns added later (address for certificates); add to older databases
     $have = [];
     if ($mysql) { foreach ($pdo->query('SHOW COLUMNS FROM students') as $c) $have[] = $c['Field']; }
@@ -146,6 +151,7 @@ function default_card_settings() {
         'phone' => '+8801309101380',
         'email' => 'mad101380@gmail.com',
         'web' => 'www.cmam.edu.bd',
+        'site_url' => 'https://cmam.edu.bd', 'web_admin_url' => '../cmam.edu.bd/admin/',
         'notice1' => 'কার্ডটি হারানো অবস্থায় পাওয়া গেলে',
         'notice2' => 'নিচের ঠিকানায় যোগাযোগ করুন',
         'principal' => 'অধ্যক্ষ',
